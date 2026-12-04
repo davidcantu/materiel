@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { AppMode } from '../../../shared/app-mode'
+import type { AmmoInventoryInfo } from '../../../shared/ammo'
 import type { PartInfo, PartInput, PartStatus, PartType } from '../../../shared/parts'
 import { PART_STATUSES, isWearStatusTracked, partTypeLabel } from '../../../shared/parts'
 import {
@@ -7,9 +9,18 @@ import {
   PLATFORM_PART_TYPES,
   type Platform
 } from '../../../shared/platforms'
+import type { NewShootingLogInputInfo, ShootingLogInfo } from '../../../shared/shooting-logs'
+import type { CompleteSystemInfo } from '../../../shared/systems'
+import {
+  isSimpleFirearmPartType,
+  isSimpleInventoryPartType,
+  isWearPartType,
+  simpleFirearmLabel
+} from '../../../shared/wear'
 import { ColumnVisibilityMenu } from '../components/ColumnVisibilityMenu'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/icons/Icon'
+import { LogSessionModal } from '../components/LogSessionModal'
 import { PageFeedback } from '../components/PageFeedback'
 import { PageHeader } from '../components/PageHeader'
 import { PartFormModal } from '../components/PartFormModal'
@@ -41,10 +52,13 @@ import {
 
 /** Always-visible category chips (plus All). Remaining types live under +. */
 const PRIMARY_TYPE_CHIPS: PartType[] = ['Action', 'Barrel', 'Chassis', 'Pistol', 'Optic', 'Misc']
+const SIMPLE_PRIMARY_TYPE_CHIPS: PartType[] = ['Barrel', 'Action', 'Pistol', 'Lower']
 
 type InventoryPageProps = {
   trackValue: boolean
   trackedPlatforms?: Platform[]
+  appMode?: AppMode
+  onLogged?: () => void
 }
 
 function currentInventoryFilters(
@@ -57,10 +71,16 @@ function currentInventoryFilters(
 
 export function InventoryPage({
   trackValue,
-  trackedPlatforms
+  trackedPlatforms,
+  appMode = 'advanced',
+  onLogged
 }: InventoryPageProps): React.JSX.Element {
   const toast = useToast()
+  const simpleMode = appMode === 'simple'
   const [parts, setParts] = useState<PartInfo[]>([])
+  const [systems, setSystems] = useState<CompleteSystemInfo[]>([])
+  const [ammo, setAmmo] = useState<AmmoInventoryInfo[]>([])
+  const [logs, setLogs] = useState<ShootingLogInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -84,6 +104,8 @@ export function InventoryPage({
   )
   const [pendingPistolBuild, setPendingPistolBuild] = useState<PartInfo | null>(null)
   const [pistolBuildBusy, setPistolBuildBusy] = useState(false)
+  const [logPartId, setLogPartId] = useState<string | null>(null)
+  const [promoteBusyId, setPromoteBusyId] = useState<string | null>(null)
   const columnVisible = useMemo(
     () => new Set<InventoryColumnId>(visibleColumns),
     [visibleColumns]
@@ -108,6 +130,7 @@ export function InventoryPage({
       const types: PartType[] = []
       for (const platform of availablePlatforms) {
         for (const type of PLATFORM_PART_TYPES[platform]) {
+          if (simpleMode && !isSimpleInventoryPartType(type)) continue
           if (!seen.has(type)) {
             seen.add(type)
             types.push(type)
@@ -116,23 +139,34 @@ export function InventoryPage({
       }
       return types
     }
-    return [...PLATFORM_PART_TYPES[platformFilter]]
-  }, [platformFilter, availablePlatforms])
+    return PLATFORM_PART_TYPES[platformFilter].filter(
+      (type) => !simpleMode || isSimpleInventoryPartType(type)
+    )
+  }, [platformFilter, availablePlatforms, simpleMode])
 
+  const primaryChipSource = simpleMode ? SIMPLE_PRIMARY_TYPE_CHIPS : PRIMARY_TYPE_CHIPS
   const primaryTypeChips = useMemo(
-    () => PRIMARY_TYPE_CHIPS.filter((t) => categoryOptions.includes(t)),
-    [categoryOptions]
+    () => primaryChipSource.filter((t) => categoryOptions.includes(t)),
+    [categoryOptions, primaryChipSource]
   )
   const extraTypeChips = useMemo(
-    () => categoryOptions.filter((t) => !PRIMARY_TYPE_CHIPS.includes(t)),
-    [categoryOptions]
+    () => categoryOptions.filter((t) => !primaryChipSource.includes(t)),
+    [categoryOptions, primaryChipSource]
   )
 
   const load = useCallback(async () => {
     setError(null)
     try {
-      const rows = await window.api.listParts()
+      const [rows, nextSystems, nextAmmo, nextLogs] = await Promise.all([
+        window.api.listParts(),
+        window.api.listSystems(),
+        window.api.listAmmo().catch(() => []),
+        window.api.listLogs().catch(() => [])
+      ])
       setParts(rows)
+      setSystems(nextSystems)
+      setAmmo(nextAmmo)
+      setLogs(nextLogs)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load parts')
     } finally {
@@ -141,25 +175,8 @@ export function InventoryPage({
   }, [])
 
   useEffect(() => {
-    let cancelled = false
-    void window.api
-      .listParts()
-      .then((rows) => {
-        if (!cancelled) {
-          setParts(rows)
-          setLoading(false)
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load parts')
-          setLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    void load()
+  }, [load])
 
   useEffect(() => {
     if (typeFilter !== 'All' && !categoryOptions.includes(typeFilter)) {
@@ -171,6 +188,7 @@ export function InventoryPage({
     const q = search.trim().toLowerCase()
     const platformSet = new Set(availablePlatforms)
     return parts.filter((part) => {
+      if (simpleMode && !isSimpleInventoryPartType(part.type)) return false
       if (!part.platforms.some((p) => platformSet.has(p))) return false
       if (platformFilter !== 'All' && !part.platforms.includes(platformFilter)) return false
       if (typeFilter !== 'All' && part.type !== typeFilter) return false
@@ -187,14 +205,21 @@ export function InventoryPage({
         part.model,
         part.caliber,
         part.serialNumber,
-        part.soldToNote
+        part.soldToNote,
+        simpleFirearmLabel(part.type)
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
       return hay.includes(q)
     })
-  }, [parts, search, platformFilter, typeFilter, statuses, availablePlatforms])
+  }, [parts, search, platformFilter, typeFilter, statuses, availablePlatforms, simpleMode])
+
+  const promotedPartIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const system of systems) ids.add(system.actionId)
+    return ids
+  }, [systems])
 
 
   function toggleStatus(status: PartStatus): void {
@@ -221,12 +246,52 @@ export function InventoryPage({
     }
 
     const created = await window.api.createPart(input)
-    toast.success('Part added.')
+    toast.success(simpleMode ? 'Item added.' : 'Part added.')
     await load()
+
+    if (simpleMode) {
+      // Simple firearms stay as inventory rows; log against the wear item directly.
+      return
+    }
 
     if (created.type === 'Pistol' && created.platforms.includes('pistol')) {
       setPendingPistolBuild(created)
     }
+  }
+
+  async function handlePromote(part: PartInfo): Promise<void> {
+    setPromoteBusyId(part.id)
+    try {
+      await window.api.promotePartToBuild(part.id)
+      toast.success('Promoted to a build — wear history kept on the wear items.')
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not promote to build')
+    } finally {
+      setPromoteBusyId(null)
+    }
+  }
+
+  async function handleLogSave(input: NewShootingLogInputInfo): Promise<void> {
+    await window.api.addLog(input)
+    toast.success('Session logged.')
+    setLogPartId(null)
+    await load()
+    onLogged?.()
+  }
+
+  function typeLabelForRow(type: PartType): string {
+    if (simpleMode) {
+      return simpleFirearmLabel(type) ?? partTypeLabel(type)
+    }
+    return partTypeLabel(type)
+  }
+
+  function typeChipLabel(type: PartType): string {
+    if (simpleMode) {
+      return simpleFirearmLabel(type) ?? typeFilterLabel(type)
+    }
+    return typeFilterLabel(type)
   }
 
   async function createPistolAsBuild(part: PartInfo): Promise<void> {
@@ -319,12 +384,16 @@ export function InventoryPage({
   return (
     <div className="page">
       <PageHeader
-        title="Parts Inventory"
-        description="Track Components By Platform And Category. Wear Status Applies To Barrels And Triggers."
+        title={simpleMode ? 'Inventory' : 'Parts Inventory'}
+        description={
+          simpleMode
+            ? 'Barrels, rifles, pistols, and ARs. Log rounds and mark maintenance from any row — Builds stay hidden until Advanced.'
+            : 'Track Components By Platform And Category. Wear Status Applies To Barrels And Triggers.'
+        }
         actions={
           <button type="button" className="btn-primary btn-with-icon" onClick={openCreate}>
             <Icon name="add" size={16} />
-            Add Part
+            {simpleMode ? 'Add Item' : 'Add Part'}
           </button>
         }
       />
@@ -364,7 +433,7 @@ export function InventoryPage({
               className={`chip${typeFilter === type ? ' active' : ''}`}
               onClick={() => setTypeFilter(type)}
             >
-              {typeFilterLabel(type)}
+              {typeChipLabel(type)}
             </button>
           ))}
           {extraTypeChips.length > 0 ? (
@@ -391,7 +460,7 @@ export function InventoryPage({
                         setTypeMenuOpen(false)
                       }}
                     >
-                      {typeFilterLabel(type)}
+                      {typeChipLabel(type)}
                     </button>
                   ))}
                 </div>
@@ -463,8 +532,12 @@ export function InventoryPage({
         <EmptyState
           icon="inventory"
           title="Your armory is empty"
-          description="Start with a Frame, Action, or Barrel — then assemble a build and log your first session."
-          actionLabel="Add your first part"
+          description={
+            simpleMode
+              ? 'Add a barrel, rifle, pistol, or AR — then log rounds against it.'
+              : 'Start with a Frame, Action, or Barrel — then assemble a build and log your first session.'
+          }
+          actionLabel={simpleMode ? 'Add your first item' : 'Add your first part'}
           onAction={openCreate}
         />
       ) : null}
@@ -501,7 +574,12 @@ export function InventoryPage({
             <tbody>
               {filtered.map((part) => {
                 const percent = maintenancePercent(part)
-                const tracksUse = isMaintenanceTracked(part.type) || part.type === 'Lower'
+                const tracksUse = isWearPartType(part.type) || isMaintenanceTracked(part.type)
+                const canLog = isWearPartType(part.type)
+                const canPromote =
+                  !simpleMode &&
+                  isSimpleFirearmPartType(part.type) &&
+                  !promotedPartIds.has(part.id)
                 return (
                   <tr
                     key={part.id}
@@ -513,7 +591,7 @@ export function InventoryPage({
                   >
                     {columnVisible.has('type') ? (
                       <td>
-                        <span className="type-pill">{partTypeLabel(part.type)}</span>
+                        <span className="type-pill">{typeLabelForRow(part.type)}</span>
                       </td>
                     ) : null}
                     {columnVisible.has('part') ? (
@@ -575,13 +653,32 @@ export function InventoryPage({
                     ) : null}
                     <td onClick={(e) => e.stopPropagation()}>
                       <div className="row-actions">
-                        {isMaintenanceTracked(part.type) ? (
+                        {canLog ? (
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            onClick={() => setLogPartId(part.id)}
+                          >
+                            Log
+                          </button>
+                        ) : null}
+                        {isMaintenanceTracked(part.type) || isWearPartType(part.type) ? (
                           <button
                             type="button"
                             className="btn-ghost btn-sm"
                             onClick={() => void handleReset(part)}
                           >
-                            Maintenance Performed
+                            Mark maintenance
+                          </button>
+                        ) : null}
+                        {canPromote ? (
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            disabled={promoteBusyId === part.id}
+                            onClick={() => void handlePromote(part)}
+                          >
+                            {promoteBusyId === part.id ? 'Promoting…' : 'Promote to build'}
                           </button>
                         ) : null}
                         <button
@@ -642,11 +739,26 @@ export function InventoryPage({
           lockPlatforms={
             availablePlatforms.length < PLATFORMS.length ? availablePlatforms : undefined
           }
+          appMode={appMode}
           onClose={() => {
             setModalOpen(false)
             setEditing(null)
           }}
           onSave={handleSave}
+        />
+      ) : null}
+
+      {logPartId ? (
+        <LogSessionModal
+          systems={systems}
+          parts={parts}
+          ammo={ammo}
+          logs={logs}
+          preferWearItems
+          defaultWearPartId={logPartId}
+          onClose={() => setLogPartId(null)}
+          onSave={handleLogSave}
+          onAmmoChanged={() => void load()}
         />
       ) : null}
     </div>

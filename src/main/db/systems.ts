@@ -17,7 +17,8 @@ import {
   isValidPlatform,
   type Platform
 } from '../../shared/platforms'
-import { getPart, setPartStatus } from './parts'
+import { isSimpleFirearmPartType } from '../../shared/wear'
+import { createPart, getPart, setPartStatus, updatePart } from './parts'
 import type {
   CompleteSystem,
   CustomSystemInput,
@@ -147,6 +148,22 @@ function setPartsStatus(db: Database.Database, partIds: string[], status: PartSt
   for (const id of partIds) {
     stmt.run(status, updatedAt, id)
   }
+}
+
+/**
+ * Point firearm wear at the build barrel when the primary and barrel differ.
+ * Never clears round / maintenance history on the wear items.
+ */
+function syncPrimaryWearToBarrel(
+  db: Database.Database,
+  actionId: string,
+  barrelId: string
+): void {
+  if (actionId === barrelId) {
+    updatePart(db, actionId, { wearTarget: 'self', linkedBarrelId: null })
+    return
+  }
+  updatePart(db, actionId, { wearTarget: 'barrel', linkedBarrelId: barrelId })
 }
 
 function replaceMiscParts(db: Database.Database, systemId: string, miscPartIds: string[]): void {
@@ -491,6 +508,7 @@ export function createCustomSystem(
       }),
       'In Use'
     )
+    syncPrimaryWearToBarrel(db, input.actionId, barrelId)
 
     return getSystem(db, id)!
   })
@@ -583,11 +601,150 @@ export function createFactorySystem(
       }),
       'In Use'
     )
+    syncPrimaryWearToBarrel(db, synthesized.actionId, synthesized.barrelId)
 
     return getSystem(db, id)!
   })
 
   return run()
+}
+
+/**
+ * Promote a Simple firearm row into a Build without wiping wear / log history.
+ * - Pistol: single-core custom build
+ * - Rifle/AR with linked barrel + furniture already in inventory: custom build
+ * - Otherwise: factory build synthesized from the firearm's identity (wear stays on parts)
+ */
+export function promotePartToBuild(
+  db: Database.Database,
+  partId: string,
+  options?: { name?: string }
+): CompleteSystem {
+  const part = getPart(db, partId)
+  if (!part) throw new Error(`Part not found: ${partId}`)
+  if (!isSimpleFirearmPartType(part.type)) {
+    throw new Error('Only Rifle, AR, or Pistol rows can be promoted into a build')
+  }
+
+  const existing = listSystems(db).find((system) => system.actionId === partId)
+  if (existing) return existing
+
+  const name =
+    options?.name?.trim() ||
+    [part.manufacturer, part.model].filter(Boolean).join(' ').trim() ||
+    part.manufacturer
+
+  if (part.type === 'Pistol') {
+    return createCustomSystem(db, {
+      name,
+      platform: 'pistol',
+      actionId: part.id,
+      barrelId: part.id,
+      chassisId: part.id
+    })
+  }
+
+  const platform = part.type === 'Lower' ? 'ar_pattern' : 'bolt_action'
+  const linkedBarrelId = part.linkedBarrelId
+  if (linkedBarrelId) {
+    const barrel = getPart(db, linkedBarrelId)
+    if (!barrel || barrel.type !== 'Barrel') {
+      throw new Error('Linked barrel is missing — attach a barrel before promoting')
+    }
+    // Prefer an in-stock furniture part of the right type; otherwise synthesize via factory.
+    const furnitureType = platform === 'ar_pattern' ? 'Upper' : 'Chassis'
+    const furniture = listPartsForPromote(db, furnitureType, platform)
+    if (furniture) {
+      return createCustomSystem(db, {
+        name,
+        platform,
+        actionId: part.id,
+        barrelId: barrel.id,
+        chassisId: furniture.id
+      })
+    }
+  }
+
+  // Factory synthesis creates core parts; keep the original firearm wear totals intact
+  // by using factory only when we cannot assemble from inventory. The original part
+  // remains as inventory; factory build is a separate shell pointing at new cores.
+  // Prefer reusing the Simple firearm as the primary when possible via custom + stubs.
+  return promoteWithStubCore(db, {
+    partId: part.id,
+    platform,
+    name,
+    manufacturer: part.manufacturer,
+    model: part.model ?? name,
+    caliber: part.caliber ?? 'Unknown',
+    linkedBarrelId: part.linkedBarrelId,
+    maintenanceInterval: part.maintenanceInterval
+  })
+}
+
+function listPartsForPromote(
+  db: Database.Database,
+  type: PartType,
+  platform: Platform
+): { id: string } | null {
+  const rows = db
+    .prepare(
+      `SELECT id, platforms, status FROM parts
+       WHERE type = ? AND status IN ('In Stock', 'In Use')
+       ORDER BY updated_at DESC`
+    )
+    .all(type) as Array<{ id: string; platforms: string; status: string }>
+  for (const row of rows) {
+    try {
+      const platforms = JSON.parse(row.platforms) as unknown
+      if (Array.isArray(platforms) && platforms.includes(platform)) {
+        return { id: row.id }
+      }
+    } catch {
+      // ignore bad JSON
+    }
+  }
+  return null
+}
+
+function promoteWithStubCore(
+  db: Database.Database,
+  input: {
+    partId: string
+    platform: Platform
+    name: string
+    manufacturer: string
+    model: string
+    caliber: string
+    linkedBarrelId: string | null
+    maintenanceInterval: number | null
+  }
+): CompleteSystem {
+  const furnitureType: PartType = input.platform === 'ar_pattern' ? 'Upper' : 'Chassis'
+  const barrelId =
+    input.linkedBarrelId ??
+    createPart(db, {
+      manufacturer: input.manufacturer,
+      type: 'Barrel',
+      platforms: [input.platform],
+      model: input.model,
+      caliber: input.caliber,
+      name: `${input.name} barrel`,
+      maintenanceInterval: input.maintenanceInterval ?? 1000
+    }).id
+  const furnitureId = createPart(db, {
+    manufacturer: input.manufacturer,
+    type: furnitureType,
+    platforms: [input.platform],
+    model: input.model
+  }).id
+
+  return createCustomSystem(db, {
+    name: input.name,
+    platform: input.platform,
+    actionId: input.partId,
+    barrelId,
+    chassisId: furnitureId
+  })
 }
 
 export type DeleteSystemResult = {

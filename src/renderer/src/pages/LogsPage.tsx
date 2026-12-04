@@ -35,6 +35,7 @@ type LogsPageProps = {
   onNavigateBuilds?: () => void
   profile?: ProfileInfo | null
   onOpenAar?: (aarId: string) => void
+  onLogged?: () => void
 }
 
 function daysAgoIso(days: number): string {
@@ -69,7 +70,8 @@ function cartridgeLabel(log: ShootingLogInfo, ammoById: Map<string, AmmoInventor
 export function LogsPage({
   onNavigateBuilds,
   profile = null,
-  onOpenAar
+  onOpenAar,
+  onLogged
 }: LogsPageProps = {}): React.JSX.Element {
   const toast = useToast()
   const [logs, setLogs] = useState<ShootingLogInfo[]>([])
@@ -200,6 +202,7 @@ export function LogsPage({
       toast.success('Session logged.')
     }
     await load()
+    onLogged?.()
 
     const dismissedKey = 'materiel.matchFieldsNudgeDismissed'
     const nudgeDismissed = localStorage.getItem(dismissedKey) === '1'
@@ -215,7 +218,8 @@ export function LogsPage({
 
     // After a new session, scope due maintenance to that firearm (no system picker).
     if (!editingId) {
-      const system = systemsById.get(input.systemId)
+      const systemId = input.systemId ?? null
+      const system = systemId ? systemsById.get(systemId) : undefined
       if (system) {
         const nextParts = await window.api.listParts()
         setParts(nextParts)
@@ -536,6 +540,7 @@ export function LogsPage({
           logs={logs}
           loads={loads}
           initial={editing}
+          preferWearItems={profile?.appMode === 'simple'}
           onClose={() => {
             setModalOpen(false)
             setEditing(null)

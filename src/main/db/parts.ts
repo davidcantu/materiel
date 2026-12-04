@@ -11,7 +11,8 @@ import {
 } from '../../shared/platforms'
 import { normalizePartPlatforms } from '../../shared/platforms'
 import { isWearStatusTracked, requiresSerialNumber } from '../../shared/parts'
-import type { MuzzleType, Part, PartStatus, PartType } from './types'
+import { defaultWearTarget, isWearPartType, normalizeWearTarget } from '../../shared/wear'
+import type { MuzzleType, Part, PartStatus, PartType, WearTarget } from './types'
 
 type PartRow = {
   id: string
@@ -33,6 +34,8 @@ type PartRow = {
   muzzle_type: MuzzleType | null
   notes: string | null
   sold_to_note: string | null
+  wear_target: string | null
+  linked_barrel_id: string | null
   created_at: string
   updated_at: string
 }
@@ -57,6 +60,8 @@ export type NewPartInput = {
   muzzleType?: MuzzleType | null
   notes?: string | null
   soldToNote?: string | null
+  wearTarget?: WearTarget
+  linkedBarrelId?: string | null
 }
 
 export type UpdatePartInput = Partial<Omit<NewPartInput, 'id' | 'type'>>
@@ -97,8 +102,39 @@ function mapPart(row: PartRow): Part {
     muzzleType: row.muzzle_type,
     notes: row.notes,
     soldToNote: row.sold_to_note ?? null,
+    wearTarget: normalizeWearTarget(row.wear_target, defaultWearTarget(row.type)),
+    linkedBarrelId: row.linked_barrel_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
+  }
+}
+
+function resolveWearFields(
+  type: PartType,
+  wearTarget: WearTarget | undefined,
+  linkedBarrelId: string | null | undefined,
+  existing?: Part
+): { wearTarget: WearTarget; linkedBarrelId: string | null } {
+  const nextTarget = normalizeWearTarget(
+    wearTarget ?? existing?.wearTarget ?? defaultWearTarget(type),
+    defaultWearTarget(type)
+  )
+  if (type === 'Barrel' || type === 'Trigger' || type === 'Suppressor') {
+    return { wearTarget: 'self', linkedBarrelId: null }
+  }
+  if (nextTarget === 'barrel') {
+    const linked =
+      linkedBarrelId !== undefined
+        ? linkedBarrelId?.trim() || null
+        : (existing?.linkedBarrelId ?? null)
+    return { wearTarget: 'barrel', linkedBarrelId: linked }
+  }
+  return {
+    wearTarget: 'self',
+    linkedBarrelId:
+      linkedBarrelId !== undefined
+        ? linkedBarrelId?.trim() || null
+        : (existing?.linkedBarrelId ?? null)
   }
 }
 
@@ -216,20 +252,27 @@ export function createPart(db: Database.Database, input: NewPartInput): Part {
     input.type === 'Barrel' ||
     input.type === 'Suppressor' ||
     input.type === 'BCG' ||
-    input.type === 'Pistol'
+    input.type === 'Pistol' ||
+    input.type === 'Frame' ||
+    input.type === 'Lower' ||
+    input.type === 'Trigger'
       ? (input.maintenanceInterval ?? 1000)
       : null
+
+  const wear = resolveWearFields(input.type, input.wearTarget, input.linkedBarrelId)
 
   db.prepare(
     `INSERT INTO parts (
       id, manufacturer, value, type, status, platforms, name, model, serial_number,
       total_round_count, rounds_after_cleaning, maintenance_interval,
       caliber, gunsmith, twist_rate, barrel_life, muzzle_type, notes, sold_to_note,
+      wear_target, linked_barrel_id,
       created_at, updated_at
     ) VALUES (
       @id, @manufacturer, @value, @type, @status, @platforms, @name, @model, @serialNumber,
       @totalRoundCount, @roundsAfterCleaning, @maintenanceInterval,
       @caliber, @gunsmith, @twistRate, @barrelLife, @muzzleType, @notes, @soldToNote,
+      @wearTarget, @linkedBarrelId,
       @createdAt, @updatedAt
     )`
   ).run({
@@ -242,6 +285,7 @@ export function createPart(db: Database.Database, input: NewPartInput): Part {
     name: input.type === 'Barrel' ? input.name?.trim() || null : null,
     model: input.model?.trim() || null,
     serialNumber: input.serialNumber?.trim() || null,
+    // Import/seed may set an opening balance; UI edits must not mutate wear.
     totalRoundCount: input.totalRoundCount ?? 0,
     roundsAfterCleaning: input.roundsAfterCleaning ?? 0,
     maintenanceInterval: maintenanceDefault,
@@ -253,6 +297,8 @@ export function createPart(db: Database.Database, input: NewPartInput): Part {
       input.type === 'Suppressor' ? (input.muzzleType ?? 'Suppressor') : (input.muzzleType ?? null),
     notes: input.notes?.trim() || null,
     soldToNote: input.soldToNote?.trim() || null,
+    wearTarget: wear.wearTarget,
+    linkedBarrelId: wear.linkedBarrelId,
     createdAt,
     updatedAt: createdAt
   })
@@ -284,6 +330,22 @@ export function updatePart(db: Database.Database, id: string, patch: UpdatePartI
         : existing.name
       : null
 
+  const wear = resolveWearFields(
+    existing.type,
+    patch.wearTarget,
+    patch.linkedBarrelId,
+    existing
+  )
+
+  // Round counters are log-driven. Only maintenance reset may clear roundsAfterCleaning.
+  // Import paths may still pass totalRoundCount / roundsAfterCleaning explicitly.
+  const nextTotal =
+    patch.totalRoundCount !== undefined ? patch.totalRoundCount : existing.totalRoundCount
+  const nextAfter =
+    patch.roundsAfterCleaning !== undefined
+      ? patch.roundsAfterCleaning
+      : existing.roundsAfterCleaning
+
   db.prepare(
     `UPDATE parts SET
       manufacturer = @manufacturer,
@@ -303,6 +365,8 @@ export function updatePart(db: Database.Database, id: string, patch: UpdatePartI
       muzzle_type = @muzzleType,
       notes = @notes,
       sold_to_note = @soldToNote,
+      wear_target = @wearTarget,
+      linked_barrel_id = @linkedBarrelId,
       updated_at = @updatedAt
     WHERE id = @id`
   ).run({
@@ -315,8 +379,8 @@ export function updatePart(db: Database.Database, id: string, patch: UpdatePartI
     model: patch.model !== undefined ? patch.model?.trim() || null : existing.model,
     serialNumber:
       patch.serialNumber !== undefined ? patch.serialNumber?.trim() || null : existing.serialNumber,
-    totalRoundCount: patch.totalRoundCount ?? existing.totalRoundCount,
-    roundsAfterCleaning: patch.roundsAfterCleaning ?? existing.roundsAfterCleaning,
+    totalRoundCount: nextTotal,
+    roundsAfterCleaning: nextAfter,
     maintenanceInterval:
       patch.maintenanceInterval !== undefined
         ? patch.maintenanceInterval
@@ -329,6 +393,8 @@ export function updatePart(db: Database.Database, id: string, patch: UpdatePartI
     notes: patch.notes !== undefined ? patch.notes?.trim() || null : existing.notes,
     soldToNote:
       patch.soldToNote !== undefined ? patch.soldToNote?.trim() || null : existing.soldToNote,
+    wearTarget: wear.wearTarget,
+    linkedBarrelId: wear.linkedBarrelId,
     updatedAt
   })
 
@@ -372,20 +438,12 @@ export function setPartStatus(
   return updatePart(db, id, { status })
 }
 
-/** Reset roundsAfterCleaning to 0 for Action / Barrel / Muzzle / BCG / Pistol. */
+/** Reset roundsAfterCleaning to 0 for wear / maintenance-tracked parts. */
 export function resetPartMaintenance(db: Database.Database, id: string): Part {
   const existing = getPart(db, id)
   if (!existing) throw new Error(`Part not found: ${id}`)
-  if (
-    existing.type !== 'Action' &&
-    existing.type !== 'Barrel' &&
-    existing.type !== 'Suppressor' &&
-    existing.type !== 'BCG' &&
-    existing.type !== 'Pistol'
-  ) {
-    throw new Error(
-      'Maintenance reset applies only to Action, Barrel, Muzzle Device, BCG, and Pistol'
-    )
+  if (!isWearPartType(existing.type) && existing.type !== 'BCG') {
+    throw new Error('Maintenance reset applies only to wear-tracked parts')
   }
   return updatePart(db, id, { roundsAfterCleaning: 0 })
 }

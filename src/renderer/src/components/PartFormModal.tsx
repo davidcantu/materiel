@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react'
-import type { PartInfo, PartInput, PartStatus, PartType, MuzzleType } from '../../../shared/parts'
+import type { AppMode } from '../../../shared/app-mode'
+import type {
+  PartInfo,
+  PartInput,
+  PartStatus,
+  PartType,
+  MuzzleType,
+  WearTarget
+} from '../../../shared/parts'
 import {
   isMaintenanceTracked,
   isWearStatusTracked,
@@ -22,6 +30,12 @@ import {
   manufacturersForPartType,
   modelsForActionManufacturer
 } from '../../../shared/catalogs'
+import {
+  isSimpleFirearmPartType,
+  isSimpleInventoryPartType,
+  isWearPartType,
+  simpleFirearmLabel
+} from '../../../shared/wear'
 import { Modal } from './Modal'
 
 type PartFormModalProps = {
@@ -35,6 +49,7 @@ type PartFormModalProps = {
   lockType?: boolean
   /** When set, platform chips are limited/locked to these platforms. */
   lockPlatforms?: Platform[]
+  appMode?: AppMode
   onClose: () => void
   onSave: (input: PartInput) => Promise<void>
 }
@@ -52,6 +67,8 @@ type FormState = {
   barrelLife: string
   maintenanceInterval: string
   totalRoundCount: string
+  wearTarget: WearTarget
+  linkedBarrelId: string
   muzzleType: MuzzleType
   value: string
   status: PartStatus
@@ -77,6 +94,8 @@ function blankForm(type: PartType = 'Action', platforms?: Platform[]): FormState
     barrelLife: '2500',
     maintenanceInterval: '1000',
     totalRoundCount: '0',
+    wearTarget: 'self',
+    linkedBarrelId: '',
     muzzleType: 'Suppressor',
     value: '',
     status: 'In Stock',
@@ -99,6 +118,8 @@ function fromPart(part: PartInfo): FormState {
     maintenanceInterval:
       part.maintenanceInterval != null ? String(part.maintenanceInterval) : '1000',
     totalRoundCount: String(part.totalRoundCount ?? 0),
+    wearTarget: part.wearTarget ?? 'self',
+    linkedBarrelId: part.linkedBarrelId ?? '',
     muzzleType: part.muzzleType ?? 'Suppressor',
     value: part.value ? String(part.value) : '',
     status: part.status,
@@ -113,6 +134,7 @@ export function PartFormModal({
   defaultPlatforms,
   lockType = false,
   lockPlatforms,
+  appMode = 'advanced',
   onClose,
   onSave
 }: PartFormModalProps): React.JSX.Element {
@@ -123,11 +145,15 @@ export function PartFormModal({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
+  const simpleMode = appMode === 'simple'
   const availableTypes = useMemo(() => {
     if (editing) return [form.type]
     if (lockType) return [form.type]
-    return partTypesForPlatforms(form.platforms)
-  }, [editing, lockType, form.platforms, form.type])
+    const types = partTypesForPlatforms(form.platforms)
+    return simpleMode ? types.filter((type) => isSimpleInventoryPartType(type)) : types
+  }, [editing, lockType, form.platforms, form.type, simpleMode])
+
+  const showWearGrain = isSimpleFirearmPartType(form.type)
 
   const platformChoices = useMemo(() => {
     if (lockPlatforms?.length) return lockPlatforms
@@ -249,11 +275,16 @@ export function PartFormModal({
       } else {
         input.name = null
       }
-      if (isMaintenanceTracked(form.type) && form.type !== 'Barrel') {
+      if (
+        (isMaintenanceTracked(form.type) || isWearPartType(form.type)) &&
+        form.type !== 'Barrel'
+      ) {
         input.maintenanceInterval = Number(form.maintenanceInterval) || 1000
       }
-      if (isMaintenanceTracked(form.type)) {
-        input.totalRoundCount = Math.max(0, Number(form.totalRoundCount) || 0)
+      // Wear rounds come from logs only — never mutate totalRoundCount from this form.
+      if (showWearGrain) {
+        input.wearTarget = form.wearTarget
+        input.linkedBarrelId = form.wearTarget === 'barrel' ? form.linkedBarrelId || null : null
       }
       if (form.type === 'Suppressor') {
         input.muzzleType = form.muzzleType
@@ -271,7 +302,15 @@ export function PartFormModal({
 
   return (
     <Modal
-      title={editing ? 'Edit Part' : 'Add New Component'}
+      title={
+        editing
+          ? simpleMode
+            ? 'Edit Item'
+            : 'Edit Part'
+          : simpleMode
+            ? 'Add Item'
+            : 'Add New Component'
+      }
       onClose={onClose}
       wide
       footer={
@@ -280,7 +319,7 @@ export function PartFormModal({
             Cancel
           </button>
           <button type="submit" form="part-form" className="btn-primary" disabled={saving}>
-            {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Part'}
+            {saving ? 'Saving…' : editing ? 'Save Changes' : simpleMode ? 'Add Item' : 'Add Part'}
           </button>
         </>
       }
@@ -308,7 +347,7 @@ export function PartFormModal({
         </fieldset>
 
         <fieldset className="type-picker" disabled={editing || lockType}>
-          <legend className="field-label">Part Type</legend>
+          <legend className="field-label">{simpleMode ? 'Item Type' : 'Part Type'}</legend>
           <div className="chip-row">
             {availableTypes.map((type) => (
               <button
@@ -317,7 +356,7 @@ export function PartFormModal({
                 className={`chip${form.type === type ? ' active' : ''}`}
                 onClick={() => selectType(type)}
               >
-                {partTypeLabel(type)}
+                {simpleMode ? (simpleFirearmLabel(type) ?? partTypeLabel(type)) : partTypeLabel(type)}
               </button>
             ))}
           </div>
@@ -467,7 +506,33 @@ export function PartFormModal({
           </>
         ) : null}
 
-        {isMaintenanceTracked(form.type) ? (
+        {showWearGrain ? (
+          <div className="field field-span">
+            <span className="field-label">Track wear on</span>
+            <div className="chip-row">
+              <button
+                type="button"
+                className={`chip${form.wearTarget === 'self' ? ' active' : ''}`}
+                onClick={() => setField('wearTarget', 'self')}
+              >
+                This firearm
+              </button>
+              <button
+                type="button"
+                className={`chip${form.wearTarget === 'barrel' ? ' active' : ''}`}
+                onClick={() => setField('wearTarget', 'barrel')}
+              >
+                Linked barrel
+              </button>
+            </div>
+            <span className="muted field-hint">
+              Logs bump only the chosen wear item. Link a barrel in Advanced inventory when you
+              track the tube separately.
+            </span>
+          </div>
+        ) : null}
+
+        {isMaintenanceTracked(form.type) || isWearPartType(form.type) ? (
           <>
             <label className="field">
               <span className="field-label">Maintenance Interval (Rounds)</span>
@@ -478,15 +543,15 @@ export function PartFormModal({
                 onChange={(e) => setField('maintenanceInterval', e.target.value)}
               />
             </label>
-            <label className="field">
-              <span className="field-label">Total Round Count</span>
-              <input
-                type="number"
-                min="0"
-                value={form.totalRoundCount}
-                onChange={(e) => setField('totalRoundCount', e.target.value)}
-              />
-            </label>
+            {editing ? (
+              <label className="field">
+                <span className="field-label">Lifetime rounds (from logs)</span>
+                <input type="number" value={form.totalRoundCount} readOnly disabled />
+                <span className="muted field-hint">
+                  Edit or delete session logs to change this count.
+                </span>
+              </label>
+            ) : null}
           </>
         ) : null}
 

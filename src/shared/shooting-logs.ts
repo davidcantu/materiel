@@ -25,7 +25,10 @@ export type ShootingLogInfo = {
 
 export type NewShootingLogInputInfo = {
   id?: string
-  systemId: string
+  /** Build attachment; omit/null when logging a standalone wear item. */
+  systemId?: string | null
+  /** Standalone wear target (spare barrel / firearm without a build). */
+  wearPartId?: string | null
   ammoId?: string | null
   cartridge?: string | null
   date: string

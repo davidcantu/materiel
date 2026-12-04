@@ -108,6 +108,10 @@ declare global {
       getSystem: (id: string) => Promise<CompleteSystemInfo | null>
       createCustomSystem: (input: CustomSystemInputInfo) => Promise<CompleteSystemInfo>
       createFactorySystem: (input: FactorySystemInputInfo) => Promise<CompleteSystemInfo>
+      promotePartToBuild: (
+        partId: string,
+        options?: { name?: string }
+      ) => Promise<CompleteSystemInfo>
       updateSystem: (
         id: string,
         patch: Partial<CustomSystemInputInfo & FactorySystemInputInfo> & {

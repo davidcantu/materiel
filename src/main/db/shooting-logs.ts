@@ -3,12 +3,22 @@
  *
  * Add / update / delete adjusts part round counts and ammo quantity
  * inside a single SQLite transaction.
+ *
+ * Logs are the sole source of truth for wear. Builds are never wear targets;
+ * system.total_rounds is a session aggregate for that build shell only.
  */
 
 import { randomUUID } from 'crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
+import { isWearPartType, normalizeWearTarget } from '../../shared/wear'
 import { adjustSystemTotalRounds } from './systems'
-import type { NewShootingLogInput, SessionType, ShootingLog, UpdateShootingLogInput } from './types'
+import type {
+  NewShootingLogInput,
+  PartType,
+  SessionType,
+  ShootingLog,
+  UpdateShootingLogInput
+} from './types'
 
 type SystemRow = {
   id: string
@@ -20,6 +30,8 @@ type SystemRow = {
 type PartRow = {
   id: string
   type: string
+  wear_target: string | null
+  linked_barrel_id: string | null
   total_round_count: number
   rounds_after_cleaning: number
 }
@@ -42,11 +54,12 @@ type LogRow = {
   updated_at: string
 }
 
-/** Parts that receive round-count deltas when a session is logged. */
-const ROUND_TRACKED_TYPES = new Set(['Action', 'Barrel', 'Suppressor', 'BCG', 'Pistol', 'Lower'])
-
 function nowIso(): string {
   return new Date().toISOString()
+}
+
+function isRoundTrackedType(type: string): boolean {
+  return isWearPartType(type as PartType) || type === 'BCG'
 }
 
 function normalizePlacement(value: number | null | undefined): number | null {
@@ -103,19 +116,50 @@ function getMiscPartIds(db: Database.Database, systemId: string): string[] {
   return rows.map((r) => r.part_id)
 }
 
-/** Spec §7.2: action, barrel, suppressor, and misc part ids on the system. */
-function trackedPartIds(db: Database.Database, system: SystemRow): string[] {
-  const ids = [system.action_id, system.barrel_id]
-  if (system.suppressor_id) ids.push(system.suppressor_id)
-  ids.push(...getMiscPartIds(db, system.id))
-  return [...new Set(ids)]
+/**
+ * Resolve wear items for a build session.
+ * Firearm grain is exclusive (self XOR barrel). Suppressor + Trigger always wear when present.
+ */
+export function resolveSystemWearPartIds(db: Database.Database, system: SystemRow): string[] {
+  const ids = new Set<string>()
+  const primary = db
+    .prepare(
+      `SELECT id, type, wear_target, linked_barrel_id, total_round_count, rounds_after_cleaning
+       FROM parts WHERE id = ?`
+    )
+    .get(system.action_id) as PartRow | undefined
+
+  if (primary && isRoundTrackedType(primary.type)) {
+    const target = normalizeWearTarget(primary.wear_target, 'self')
+    if (target === 'barrel') {
+      const barrelId = primary.linked_barrel_id || system.barrel_id
+      if (barrelId) ids.add(barrelId)
+    } else {
+      ids.add(primary.id)
+      // Single-core pistol: action_id === barrel_id — already covered.
+    }
+  }
+
+  if (system.suppressor_id) ids.add(system.suppressor_id)
+
+  for (const miscId of getMiscPartIds(db, system.id)) {
+    const misc = db
+      .prepare(`SELECT id, type FROM parts WHERE id = ?`)
+      .get(miscId) as { id: string; type: string } | undefined
+    if (misc && (misc.type === 'Trigger' || misc.type === 'Suppressor' || misc.type === 'BCG')) {
+      ids.add(misc.id)
+    }
+  }
+
+  return [...ids]
 }
 
 function applyRoundDelta(db: Database.Database, partIds: string[], delta: number): void {
   if (delta === 0 || partIds.length === 0) return
 
   const select = db.prepare(
-    `SELECT id, type, total_round_count, rounds_after_cleaning FROM parts WHERE id = ?`
+    `SELECT id, type, wear_target, linked_barrel_id, total_round_count, rounds_after_cleaning
+     FROM parts WHERE id = ?`
   )
   const update = db.prepare(
     `UPDATE parts
@@ -127,7 +171,7 @@ function applyRoundDelta(db: Database.Database, partIds: string[], delta: number
 
   for (const id of partIds) {
     const part = select.get(id) as PartRow | undefined
-    if (!part || !ROUND_TRACKED_TYPES.has(part.type)) continue
+    if (!part || !isRoundTrackedType(part.type)) continue
 
     const total = Math.max(0, part.total_round_count + delta)
     const after = Math.max(0, part.rounds_after_cleaning + delta)
@@ -172,13 +216,14 @@ function applyLogSideEffects(
   direction: 1 | -1
 ): void {
   const system = getSystem(db, systemId)
-  const parts = trackedPartIds(db, system)
+  const parts = resolveSystemWearPartIds(db, system)
   applyRoundDelta(db, parts, direction * roundsFired)
   applyAmmoDelta(db, ammoId, direction * -1 * roundsFired)
+  // Session aggregate on the build shell — not a wear counter.
   adjustSystemTotalRounds(db, systemId, direction * roundsFired)
 }
 
-/** When the build is gone, only the barrel (and ammo) can be adjusted. */
+/** When the build is gone, only the recorded wear part (and ammo) can be adjusted. */
 function applyLogSideEffectsForLog(
   db: Database.Database,
   systemId: string | null,
@@ -195,6 +240,35 @@ function applyLogSideEffectsForLog(
     applyRoundDelta(db, [barrelId], direction * roundsFired)
   }
   applyAmmoDelta(db, ammoId, direction * -1 * roundsFired)
+}
+
+function assertWearPart(db: Database.Database, wearPartId: string): PartRow {
+  const part = db
+    .prepare(
+      `SELECT id, type, wear_target, linked_barrel_id, total_round_count, rounds_after_cleaning
+       FROM parts WHERE id = ?`
+    )
+    .get(wearPartId) as PartRow | undefined
+  if (!part) throw new Error(`Wear item not found: ${wearPartId}`)
+  if (!isRoundTrackedType(part.type)) {
+    throw new Error('Logs can only target wear items (barrel, firearm, trigger, suppressor)')
+  }
+  return part
+}
+
+/** Resolve the part id that stores wear for a standalone log (no build). */
+function resolveStandaloneWearPartId(db: Database.Database, wearPartId: string): string {
+  const part = assertWearPart(db, wearPartId)
+  const target = normalizeWearTarget(part.wear_target, 'self')
+  if (target === 'barrel') {
+    const linked = part.linked_barrel_id
+    if (!linked) {
+      throw new Error('This firearm tracks wear on a barrel — link a barrel before logging')
+    }
+    assertWearPart(db, linked)
+    return linked
+  }
+  return part.id
 }
 
 function resolveMatchFields(
@@ -228,13 +302,27 @@ export function addShootingLog(db: Database.Database, input: NewShootingLogInput
     throw new Error('roundsFired must be >= 0')
   }
 
+  const systemId = input.systemId?.trim() || null
+  const wearPartId = input.wearPartId?.trim() || null
+  if (!systemId && !wearPartId) {
+    throw new Error('Log a session against a build or a wear item')
+  }
+
   const run = db.transaction(() => {
-    const system = getSystem(db, input.systemId)
     const id = input.id ?? randomUUID()
     const createdAt = nowIso()
     const sessionType: SessionType = input.sessionType ?? 'Practice'
     const ammoId = input.ammoId && input.ammoId !== 'manual' ? input.ammoId : null
     const match = resolveMatchFields(sessionType, input.placement, input.percentOfWinner)
+
+    let barrelId: string | null = null
+    if (systemId) {
+      const system = getSystem(db, systemId)
+      barrelId = system.barrel_id
+      // Optional wearPartId on a build session still records against system wear set.
+    } else if (wearPartId) {
+      barrelId = resolveStandaloneWearPartId(db, wearPartId)
+    }
 
     db.prepare(
       `INSERT INTO shooting_logs (
@@ -248,8 +336,8 @@ export function addShootingLog(db: Database.Database, input: NewShootingLogInput
       )`
     ).run({
       id,
-      systemId: input.systemId,
-      barrelId: system.barrel_id,
+      systemId,
+      barrelId,
       ammoId,
       cartridge: input.cartridge ?? null,
       date: input.date,
@@ -264,7 +352,11 @@ export function addShootingLog(db: Database.Database, input: NewShootingLogInput
       updatedAt: createdAt
     })
 
-    applyLogSideEffects(db, input.systemId, input.roundsFired, ammoId, 1)
+    if (systemId) {
+      applyLogSideEffects(db, systemId, input.roundsFired, ammoId, 1)
+    } else {
+      applyLogSideEffectsForLog(db, null, barrelId, input.roundsFired, ammoId, 1)
+    }
 
     return getShootingLog(db, id)!
   })
@@ -313,11 +405,13 @@ export function updateShootingLog(
       -1
     )
 
-    const systemId = input.systemId !== undefined ? input.systemId : existing.systemId
-    if (!systemId) {
-      throw new Error('Assign this session to a build before editing rounds or details')
+    const systemId =
+      input.systemId !== undefined ? input.systemId?.trim() || null : existing.systemId
+    const wearPartId = input.wearPartId?.trim() || null
+    if (!systemId && !wearPartId && !existing.barrelId) {
+      throw new Error('Assign this session to a build or wear item before editing')
     }
-    const system = getSystem(db, systemId)
+
     const roundsFired = input.roundsFired ?? existing.roundsFired
     if (roundsFired < 0) {
       throw new Error('roundsFired must be >= 0')
@@ -332,6 +426,13 @@ export function updateShootingLog(
       input.percentOfWinner !== undefined ? input.percentOfWinner : existing.percentOfWinner
     )
     const updatedAt = nowIso()
+
+    let barrelId: string | null = existing.barrelId
+    if (systemId) {
+      barrelId = getSystem(db, systemId).barrel_id
+    } else if (wearPartId) {
+      barrelId = resolveStandaloneWearPartId(db, wearPartId)
+    }
 
     db.prepare(
       `UPDATE shooting_logs SET
@@ -352,7 +453,7 @@ export function updateShootingLog(
     ).run({
       id: input.id,
       systemId,
-      barrelId: system.barrel_id,
+      barrelId,
       ammoId,
       cartridge: input.cartridge !== undefined ? input.cartridge : existing.cartridge,
       date: input.date ?? existing.date,
@@ -366,7 +467,11 @@ export function updateShootingLog(
       updatedAt
     })
 
-    applyLogSideEffects(db, systemId, roundsFired, ammoId, 1)
+    if (systemId) {
+      applyLogSideEffects(db, systemId, roundsFired, ammoId, 1)
+    } else {
+      applyLogSideEffectsForLog(db, null, barrelId, roundsFired, ammoId, 1)
+    }
     return getShootingLog(db, input.id)!
   })
 

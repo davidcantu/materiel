@@ -37,6 +37,7 @@ export {
   factoryPartIds,
   createCustomSystem,
   createFactorySystem,
+  promotePartToBuild,
   updateSystem,
   deleteSystem,
   getSystem,

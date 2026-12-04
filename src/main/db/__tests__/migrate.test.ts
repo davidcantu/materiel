@@ -72,6 +72,14 @@ test('migrations run forward from empty encrypted DB', () => {
       columns.some((c) => c.name === 'aar_prompt_on_practice'),
       'profile.aar_prompt_on_practice column missing'
     )
+    assert.ok(columns.some((c) => c.name === 'app_mode'), 'profile.app_mode column missing')
+
+    const partColumns = db.prepare(`PRAGMA table_info(parts)`).all() as Array<{ name: string }>
+    assert.ok(partColumns.some((c) => c.name === 'wear_target'), 'parts.wear_target missing')
+    assert.ok(
+      partColumns.some((c) => c.name === 'linked_barrel_id'),
+      'parts.linked_barrel_id missing'
+    )
 
     // Re-open / re-migrate is a no-op.
     const versionAgain = getAppliedMigrationVersion(db)
