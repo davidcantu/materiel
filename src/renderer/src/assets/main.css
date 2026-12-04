@@ -1636,6 +1636,10 @@ html[data-theme='dark'] .brand-logo-dark {
   min-width: 0;
 }
 
+.dash-health-actions {
+  margin-top: 0.25rem;
+}
+
 .dash-health-meter,
 .dash-ppews-meter {
   display: grid;

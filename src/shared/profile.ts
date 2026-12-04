@@ -1,5 +1,6 @@
 /** Local profile settings exposed to the renderer. */
 
+import type { AppMode } from './app-mode'
 import {
   PLATFORMS,
   isValidPlatform,
@@ -28,6 +29,8 @@ export type ProfileInfo = {
   trackLoads: boolean
   /** Firearm platforms the user wants to track. */
   trackedPlatforms: Platform[]
+  /** Simple hides Builds only; Advanced unlocks build assembly. */
+  appMode: AppMode
   /** First-run Q&A completed (after email identity). */
   onboardingComplete: boolean
   /** Offer AAR prompt after Practice logs (Match always prompts). */
@@ -51,10 +54,13 @@ export type ProfilePatch = {
   trackAmmo?: boolean
   trackLoads?: boolean
   trackedPlatforms?: Platform[]
+  appMode?: AppMode
   onboardingComplete?: boolean
   aarPromptOnPractice?: boolean
   unlockPinSet?: boolean
 }
+
+export type { AppMode }
 
 export function normalizeEmailIdentity(email: string): string {
   return email.trim().toLowerCase()

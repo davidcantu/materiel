@@ -29,6 +29,8 @@ export type PartType =
 export type PartStatus = 'In Stock' | 'In Use' | 'Retired' | 'Sold'
 export type MuzzleType = 'Suppressor' | 'Brake'
 
+export type WearTarget = 'self' | 'barrel'
+
 export type PartInfo = {
   id: string
   manufacturer: string
@@ -41,6 +43,7 @@ export type PartInfo = {
   name: string | null
   model: string | null
   serialNumber: string | null
+  /** Cached sum of log rounds for this wear item (logs are SoT). */
   totalRoundCount: number
   roundsAfterCleaning: number
   maintenanceInterval: number | null
@@ -52,6 +55,10 @@ export type PartInfo = {
   notes: string | null
   /** Buyer / sold-to note; kept with the item after Mark as Sold. */
   soldToNote: string | null
+  /** Firearm rows: wear on this item or a linked barrel. */
+  wearTarget: WearTarget
+  /** When wearTarget is barrel, optional explicit barrel id. */
+  linkedBarrelId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -67,6 +74,7 @@ export type PartInput = {
   name?: string | null
   model?: string | null
   serialNumber?: string | null
+  /** Import/seed only — UI must not mutate wear via this field. */
   totalRoundCount?: number
   roundsAfterCleaning?: number
   maintenanceInterval?: number | null
@@ -77,6 +85,8 @@ export type PartInput = {
   muzzleType?: MuzzleType | null
   notes?: string | null
   soldToNote?: string | null
+  wearTarget?: WearTarget
+  linkedBarrelId?: string | null
 }
 
 export type PartUpdateInput = Partial<Omit<PartInput, 'id' | 'type'>> & {
@@ -117,7 +127,17 @@ export const PART_STATUSES: PartStatus[] = ['In Stock', 'In Use', 'Sold', 'Retir
 /** Wear parts expose In Stock / In Use / Sold / Retired in the UI. */
 export const WEAR_STATUS_PART_TYPES: PartType[] = ['Barrel', 'Trigger']
 
-export const MAINTENANCE_PART_TYPES: PartType[] = ['Action', 'Barrel', 'Suppressor', 'BCG', 'Pistol']
+/** Parts that carry maintenance intervals (and log-driven round counters). */
+export const MAINTENANCE_PART_TYPES: PartType[] = [
+  'Action',
+  'Barrel',
+  'Suppressor',
+  'BCG',
+  'Pistol',
+  'Frame',
+  'Lower',
+  'Trigger'
+]
 
 /** Always-serialized receivers / complete pistols. Suppressors handled separately. Optics optional. */
 export const SERIAL_REQUIRED_TYPES: PartType[] = ['Action', 'Lower', 'Pistol', 'Frame']

@@ -4,6 +4,7 @@
  */
 
 import type Database from 'better-sqlite3-multiple-ciphers'
+import { normalizeAppMode, type AppMode } from '../../shared/app-mode'
 import {
   isValidEmailIdentity,
   normalizeEmailIdentity,
@@ -29,6 +30,7 @@ type ProfileRow = {
   track_ammo: number
   track_loads: number
   tracked_platforms: string
+  app_mode: string | null
   onboarding_complete: number
   aar_prompt_on_practice: number
   unlock_pin_set: number
@@ -49,6 +51,7 @@ export type ProfilePatch = {
   trackAmmo?: boolean
   trackLoads?: boolean
   trackedPlatforms?: Platform[]
+  appMode?: AppMode
   onboardingComplete?: boolean
   aarPromptOnPractice?: boolean
   unlockPinSet?: boolean
@@ -105,6 +108,7 @@ function mapProfile(row: ProfileRow): Profile {
     trackAmmo: row.track_ammo === 1,
     trackLoads: (row.track_loads ?? 1) === 1,
     trackedPlatforms: parseTrackedPlatforms(row.tracked_platforms),
+    appMode: normalizeAppMode(row.app_mode, 'simple'),
     onboardingComplete: (row.onboarding_complete ?? 1) === 1,
     aarPromptOnPractice: (row.aar_prompt_on_practice ?? 0) === 1,
     unlockPinSet: row.unlock_pin_set === 1,
@@ -126,11 +130,11 @@ export function ensureLocalProfile(db: Database.Database): Profile {
     `INSERT INTO profile (
       id, username, first_name, last_name, email, city, state, country,
       competition_series, track_value, track_ammo, track_loads, tracked_platforms,
-      onboarding_complete, unlock_pin_set,
+      app_mode, onboarding_complete, unlock_pin_set,
       created_at, updated_at
     ) VALUES (
       @id, '', '', '', NULL, '', '', '',
-      '[]', 1, 1, 1, @trackedPlatforms, 0, 0,
+      '[]', 1, 1, 1, @trackedPlatforms, 'simple', 0, 0,
       @createdAt, @createdAt
     )`
   ).run({
@@ -189,6 +193,9 @@ export function updateProfile(db: Database.Database, patch: ProfilePatch): Profi
     assertValidProfileImageUrl(patch.profileImageUrl)
   }
 
+  const nextAppMode =
+    patch.appMode !== undefined ? normalizeAppMode(patch.appMode, existing.appMode) : existing.appMode
+
   db.prepare(
     `UPDATE profile SET
       username = @username,
@@ -203,6 +210,7 @@ export function updateProfile(db: Database.Database, patch: ProfilePatch): Profi
       track_ammo = @trackAmmo,
       track_loads = @trackLoads,
       tracked_platforms = @trackedPlatforms,
+      app_mode = @appMode,
       onboarding_complete = @onboardingComplete,
       aar_prompt_on_practice = @aarPromptOnPractice,
       unlock_pin_set = @unlockPinSet,
@@ -223,6 +231,7 @@ export function updateProfile(db: Database.Database, patch: ProfilePatch): Profi
     trackAmmo: (patch.trackAmmo ?? existing.trackAmmo) ? 1 : 0,
     trackLoads: (patch.trackLoads ?? existing.trackLoads) ? 1 : 0,
     trackedPlatforms: serializeTrackedPlatforms(nextPlatforms),
+    appMode: nextAppMode,
     onboardingComplete: (patch.onboardingComplete ?? existing.onboardingComplete) ? 1 : 0,
     aarPromptOnPractice: (patch.aarPromptOnPractice ?? existing.aarPromptOnPractice) ? 1 : 0,
     unlockPinSet: (patch.unlockPinSet ?? existing.unlockPinSet) ? 1 : 0,

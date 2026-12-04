@@ -117,7 +117,8 @@ test('addShootingLog adjusts round counts and ammo atomically', () => {
       sessionType: 'Practice'
     })
 
-    assert.deepEqual(partRounds(db, 'action-1'), { total: 40, after: 40 })
+    // Multi-part builds default wear grain to the barrel (exclusive).
+    assert.deepEqual(partRounds(db, 'action-1'), { total: 0, after: 0 })
     assert.deepEqual(partRounds(db, 'barrel-1'), { total: 40, after: 40 })
     assert.equal(partRounds(db, 'chassis-1').total, 0)
     assert.equal(ammoQty(db, 'ammo-1'), 60)
@@ -144,7 +145,8 @@ test('update and delete shooting logs reverse and re-apply side effects', () => 
       ammoId: 'ammo-1'
     })
 
-    assert.deepEqual(partRounds(db, 'action-1'), { total: 10, after: 10 })
+    assert.deepEqual(partRounds(db, 'barrel-1'), { total: 10, after: 10 })
+    assert.deepEqual(partRounds(db, 'action-1'), { total: 0, after: 0 })
     assert.equal(ammoQty(db, 'ammo-1'), 90)
 
     deleteShootingLog(db, 'log-1')

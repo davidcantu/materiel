@@ -91,7 +91,8 @@ test('deleteSystem keeps logs and round counts; parts return to In Stock', () =>
   assert.equal(getPart(db, barrel.id)?.status, 'In Stock')
   assert.equal(getPart(db, chassis.id)?.status, 'In Stock')
   assert.equal(getPart(db, barrel.id)?.totalRoundCount, 60)
-  assert.equal(getPart(db, action.id)?.totalRoundCount, 60)
+  // Wear stays on the barrel grain; promoting/deleting a build never zeroes history.
+  assert.equal(getPart(db, action.id)?.totalRoundCount, 0)
 })
 
 test('deletePart Retired barrel keeps logs with null barrel_id', () => {

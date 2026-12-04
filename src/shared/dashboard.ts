@@ -61,6 +61,10 @@ export type BarrelHealthItem = {
   percent: number
   tone: 'ok' | 'warn' | 'high'
   detail: string
+  /** Wear item — Log action available on dashboard. */
+  canLog?: boolean
+  /** Maintenance interval tracked — Mark maintenance available. */
+  canMaintain?: boolean
 }
 
 export type MatchTrendPoint = {

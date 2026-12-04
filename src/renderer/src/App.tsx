@@ -23,6 +23,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { UnlockPage } from './pages/UnlockPage'
 import { WelcomePage } from './pages/WelcomePage'
 import { AAR_NAV_LABEL } from '../../shared/aar-template'
+import { showBuildsNav } from '../../shared/app-mode'
 
 type NavId = 'dashboard' | 'inventory' | 'builds' | 'logs' | 'aars' | 'ammo' | 'ai' | 'settings'
 
@@ -35,16 +36,24 @@ function AppShell(): React.JSX.Element {
   const [bootstrapped, setBootstrapped] = useState(false)
   const [needsUnlock, setNeedsUnlock] = useState(false)
   const [openAarId, setOpenAarId] = useState<string | null>(null)
-  const [aiUnlocked, setAiUnlocked] = useState(false)
+  const [hasLoggedOnce, setHasLoggedOnce] = useState(false)
   const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
     getStoredThemePreference()
   )
 
   const trackAmmo = profile?.trackAmmo ?? true
   const trackLoads = profile?.trackLoads ?? true
-  const showAmmoNav = trackAmmo || trackLoads
+  const appMode = profile?.appMode ?? 'simple'
+  const buildsVisible = showBuildsNav(appMode)
+  const showAmmoNav = trackAmmo || (appMode === 'advanced' && trackLoads)
+  /** AAR / AI: light progressive disclosure after the first log. */
+  const showAiNav = hasLoggedOnce
+  const showAarNav = hasLoggedOnce
   const view: NavId =
-    (!showAmmoNav && active === 'ammo') || (!aiUnlocked && active === 'ai')
+    (!showAmmoNav && active === 'ammo') ||
+    (!showAiNav && active === 'ai') ||
+    (!buildsVisible && active === 'builds') ||
+    (!showAarNav && active === 'aars')
       ? 'dashboard'
       : active
   const needsSetup = bootstrapped && !hasLocalIdentity(profile)
@@ -62,34 +71,34 @@ function AppShell(): React.JSX.Element {
     () => [
       { id: 'dashboard', label: 'Dashboard', enabled: true },
       { id: 'inventory', label: 'Inventory', enabled: true },
-      { id: 'builds', label: 'Builds', enabled: true },
+      { id: 'builds', label: 'Builds', enabled: true, visible: buildsVisible },
       { id: 'logs', label: 'Logs', enabled: true },
-      { id: 'aars', label: AAR_NAV_LABEL, enabled: true },
+      { id: 'aars', label: AAR_NAV_LABEL, enabled: true, visible: showAarNav },
       { id: 'ammo', label: 'Ammo', enabled: true, visible: showAmmoNav },
-      { id: 'ai', label: 'AI', enabled: true, visible: aiUnlocked },
+      { id: 'ai', label: 'AI', enabled: true, visible: showAiNav },
       { id: 'settings', label: 'Settings', enabled: true }
     ],
-    [showAmmoNav, aiUnlocked]
+    [showAmmoNav, showAiNav, showAarNav, buildsVisible]
   )
 
-  const refreshAiUnlock = useCallback(async () => {
+  const refreshLogProgress = useCallback(async () => {
     try {
-      const status = await window.api.getAiStatus()
-      setAiUnlocked(Boolean(status.hasKey))
+      const logs = await window.api.listLogs()
+      setHasLoggedOnce(logs.length > 0)
     } catch {
-      setAiUnlocked(false)
+      setHasLoggedOnce(false)
     }
   }, [])
 
   const bootstrapApp = useCallback(async () => {
-    const [nextInfo, nextProfile, aiStatus] = await Promise.all([
+    const [nextInfo, nextProfile, logs] = await Promise.all([
       window.api.getAppInfo(),
       window.api.getProfile(),
-      window.api.getAiStatus().catch(() => null)
+      window.api.listLogs().catch(() => [])
     ])
     setInfo(nextInfo)
     setProfile(nextProfile)
-    setAiUnlocked(Boolean(aiStatus?.hasKey))
+    setHasLoggedOnce(logs.length > 0)
     setNeedsUnlock(false)
     setBootstrapped(true)
   }, [])
@@ -101,8 +110,8 @@ function AppShell(): React.JSX.Element {
     ])
     setInfo(nextInfo)
     setProfile(nextProfile)
-    await refreshAiUnlock()
-  }, [refreshAiUnlock])
+    await refreshLogProgress()
+  }, [refreshLogProgress])
 
   useEffect(() => {
     let cancelled = false
@@ -207,12 +216,16 @@ function AppShell(): React.JSX.Element {
             onNavigateInventory={() => setActive('inventory')}
             onNavigateBuilds={() => setActive('builds')}
             onNavigateAars={() => setActive('aars')}
+            onLogged={() => void refreshLogProgress()}
+            appMode={appMode}
           />
         ) : null}
         {view === 'inventory' ? (
           <InventoryPage
             trackValue={profile?.trackValue ?? true}
             trackedPlatforms={profile?.trackedPlatforms}
+            appMode={appMode}
+            onLogged={() => void refreshLogProgress()}
           />
         ) : null}
         {view === 'builds' ? (
@@ -230,6 +243,7 @@ function AppShell(): React.JSX.Element {
               setOpenAarId(aarId)
               setActive('aars')
             }}
+            onLogged={() => void refreshLogProgress()}
           />
         ) : null}
         {view === 'aars' ? (
@@ -239,9 +253,12 @@ function AppShell(): React.JSX.Element {
           />
         ) : null}
         {view === 'ammo' && showAmmoNav ? (
-          <AmmoPage trackAmmo={trackAmmo} trackLoads={trackLoads} />
+          <AmmoPage
+            trackAmmo={trackAmmo}
+            trackLoads={appMode === 'advanced' && trackLoads}
+          />
         ) : null}
-        {view === 'ai' && aiUnlocked ? (
+        {view === 'ai' && showAiNav ? (
           <AiPage onNavigateSettings={() => setActive('settings')} />
         ) : null}
         {view === 'settings' ? (

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import type { AppMode } from '../../../shared/app-mode'
+import { APP_MODE_LABELS } from '../../../shared/app-mode'
 import type { BackupStatusInfo } from '../../../shared/backup'
 import { PLATFORMS, PLATFORM_LABELS, type Platform } from '../../../shared/platforms'
 import { type ProfileInfo, type ProfilePatch } from '../../../shared/profile'
@@ -595,6 +597,25 @@ export function SettingsPage({
     }
   }
 
+  async function setAppMode(mode: AppMode): Promise<void> {
+    if (!profile || profile.appMode === mode) return
+    try {
+      const patch: ProfilePatch = { appMode: mode }
+      if (mode === 'simple') {
+        patch.trackLoads = false
+      }
+      await window.api.updateProfile(patch)
+      onRefresh()
+      toast.success(
+        mode === 'simple'
+          ? 'Simple mode — Builds is hidden; inventory and logs stay.'
+          : 'Advanced mode — Builds and deeper inventory are available.'
+      )
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update mode')
+    }
+  }
+
   async function toggleTrackValue(): Promise<void> {
     if (!profile) return
     try {
@@ -923,6 +944,32 @@ export function SettingsPage({
         <p className="muted">
           Same choices as first-run setup. Turning something off hides related fields and sections.
         </p>
+
+        <div className="pref-row pref-row-stack">
+          <div className="pref-row-label">
+            <span>App mode</span>
+            <PreferenceInfoButton title="Simple vs Advanced">
+              <p>
+                Simple hides Builds only and focuses on wear tracking for barrels and firearms.
+                Advanced unlocks build assembly. Switching modes never deletes inventory, logs, or
+                wear history.
+              </p>
+            </PreferenceInfoButton>
+          </div>
+          <div className="chip-row" role="group" aria-label="App mode">
+            {(['simple', 'advanced'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`chip${(profile?.appMode ?? 'simple') === mode ? ' active' : ''}`}
+                aria-pressed={(profile?.appMode ?? 'simple') === mode}
+                onClick={() => void setAppMode(mode)}
+              >
+                {APP_MODE_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="pref-row pref-row-stack">
           <div className="pref-row-label">

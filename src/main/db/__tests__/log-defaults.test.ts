@@ -76,6 +76,8 @@ test('systemCaliber uses factory cartridge or barrel caliber', () => {
         muzzleType: null,
         notes: null,
         soldToNote: null,
+        wearTarget: 'self',
+        linkedBarrelId: null,
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z'
       }

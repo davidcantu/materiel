@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { AmmoInventoryInfo } from '../../../shared/ammo'
 import type {
   ActivityWindow,
   BarrelHealthItem,
@@ -17,9 +18,13 @@ import {
 } from '../../../shared/dashboard'
 import type { MilestonesSummary, MilestoneStatus, MilestoneTier } from '../../../shared/milestones'
 import { MILESTONE_TIER_LABELS } from '../../../shared/milestones'
+import type { PartInfo } from '../../../shared/parts'
 import { PLATFORM_LABELS, PLATFORMS } from '../../../shared/platforms'
+import type { NewShootingLogInputInfo, ShootingLogInfo } from '../../../shared/shooting-logs'
 import { formatPercentOfWinner, formatPlacement } from '../../../shared/shooting-logs'
+import type { CompleteSystemInfo } from '../../../shared/systems'
 import { ColumnVisibilityMenu } from '../components/ColumnVisibilityMenu'
+import { LogSessionModal } from '../components/LogSessionModal'
 import { PageFeedback } from '../components/PageFeedback'
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/toast-context'
@@ -31,6 +36,8 @@ type DashboardPageProps = {
   onNavigateInventory?: () => void
   onNavigateBuilds?: () => void
   onNavigateAars?: () => void
+  onLogged?: () => void
+  appMode?: 'simple' | 'advanced'
 }
 
 const TREND_WINDOWS: Array<{ id: DashboardTrendWindow; label: string }> = [
@@ -90,10 +97,14 @@ function MilestoneCard({ milestone }: { milestone: MilestoneStatus }): React.JSX
 
 function BarrelHealthList({
   items,
-  empty
+  empty,
+  onLog,
+  onMaintain
 }: {
   items: BarrelHealthItem[]
   empty: string
+  onLog?: (partId: string) => void
+  onMaintain?: (partId: string) => void
 }): React.JSX.Element {
   if (items.length === 0) return <p className="muted dash-empty">{empty}</p>
   return (
@@ -103,6 +114,28 @@ function BarrelHealthList({
           <div className="dash-health-copy">
             <strong>{item.title}</strong>
             <span className="muted">{item.detail}</span>
+            {onLog || onMaintain ? (
+              <div className="row-actions dash-health-actions">
+                {item.canLog !== false && onLog ? (
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    onClick={() => onLog(item.partId)}
+                  >
+                    Log
+                  </button>
+                ) : null}
+                {item.canMaintain !== false && onMaintain ? (
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    onClick={() => onMaintain(item.partId)}
+                  >
+                    Mark maintenance
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           <div className="dash-health-meter" aria-hidden="true">
             <div
@@ -126,11 +159,17 @@ export function DashboardPage({
   onNavigateLogs,
   onNavigateInventory,
   onNavigateBuilds,
-  onNavigateAars
+  onNavigateAars,
+  onLogged,
+  appMode = 'advanced'
 }: DashboardPageProps): React.JSX.Element {
   const toast = useToast()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [milestones, setMilestones] = useState<MilestonesSummary | null>(null)
+  const [parts, setParts] = useState<PartInfo[]>([])
+  const [systems, setSystems] = useState<CompleteSystemInfo[]>([])
+  const [ammo, setAmmo] = useState<AmmoInventoryInfo[]>([])
+  const [logs, setLogs] = useState<ShootingLogInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [placementWindow, setPlacementWindow] = useState<DashboardTrendWindow>(10)
@@ -139,23 +178,50 @@ export function DashboardPage({
   const [visiblePanels, setVisiblePanels] = useState<DashboardPanelId[]>(() =>
     loadDashboardPanels()
   )
+  const [logPartId, setLogPartId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [next, nextMilestones] = await Promise.all([
+      const [next, nextMilestones, nextParts, nextSystems, nextAmmo, nextLogs] = await Promise.all([
         window.api.getDashboard(),
-        window.api.getMilestones()
+        window.api.getMilestones(),
+        window.api.listParts().catch(() => []),
+        window.api.listSystems().catch(() => []),
+        window.api.listAmmo().catch(() => []),
+        window.api.listLogs().catch(() => [])
       ])
       setSummary(next)
       setMilestones(nextMilestones)
+      setParts(nextParts)
+      setSystems(nextSystems)
+      setAmmo(nextAmmo)
+      setLogs(nextLogs)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed To Load Dashboard')
     } finally {
       setLoading(false)
     }
   }, [])
+
+  async function handleDashLogSave(input: NewShootingLogInputInfo): Promise<void> {
+    await window.api.addLog(input)
+    toast.success('Session logged.')
+    setLogPartId(null)
+    await load()
+    onLogged?.()
+  }
+
+  async function handleDashMaintain(partId: string): Promise<void> {
+    try {
+      await window.api.resetPartMaintenance(partId)
+      toast.success('Maintenance marked — counter reset.')
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Maintenance reset failed')
+    }
+  }
 
   useEffect(() => {
     void load()
@@ -410,12 +476,16 @@ export function DashboardPage({
               <header className="dash-panel-header">
                 <div>
                   <h2>Maintenance due</h2>
-                  <p className="dash-panel-sub">Top barrels by cleaning interval (max 5)</p>
+                  <p className="dash-panel-sub">
+                    Top wear items by cleaning interval (max 5) — Log or mark maintenance here
+                  </p>
                 </div>
               </header>
               <BarrelHealthList
                 items={summary.maintenanceDue}
-                empty="Set maintenance intervals on barrels to track cleaning."
+                empty="Set maintenance intervals on wear items to track cleaning."
+                onLog={(partId) => setLogPartId(partId)}
+                onMaintain={(partId) => void handleDashMaintain(partId)}
               />
             </article>
           ) : null}
@@ -431,6 +501,8 @@ export function DashboardPage({
               <BarrelHealthList
                 items={summary.barrelLife}
                 empty="Add barrel life ratings to see wear toward replacement."
+                onLog={(partId) => setLogPartId(partId)}
+                onMaintain={(partId) => void handleDashMaintain(partId)}
               />
             </article>
           ) : null}
@@ -834,6 +906,22 @@ export function DashboardPage({
           ) : null}
         </div>
       </section>
+
+      {logPartId ? (
+        <LogSessionModal
+          systems={systems}
+          parts={parts}
+          ammo={ammo}
+          logs={logs}
+          preferWearItems
+          defaultWearPartId={logPartId}
+          onClose={() => setLogPartId(null)}
+          onSave={handleDashLogSave}
+          onAmmoChanged={() => void window.api.listAmmo().then(setAmmo)}
+          onNavigateInventory={onNavigateInventory}
+          onNavigateBuilds={appMode === 'advanced' ? onNavigateBuilds : undefined}
+        />
+      ) : null}
     </div>
   )
 }

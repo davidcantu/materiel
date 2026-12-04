@@ -11,6 +11,7 @@ import {
   deleteSystem,
   getSystem,
   listSystems,
+  promotePartToBuild,
   updateSystem
 } from '../db/systems'
 import { requireDatabase } from '../db/connection'
@@ -29,6 +30,13 @@ export function registerSystemsIpc(): void {
   ipcMain.handle('systems:create-factory', (_event, input: FactorySystemInput) => {
     return createFactorySystem(requireDatabase().db, input)
   })
+
+  ipcMain.handle(
+    'systems:promote-part',
+    (_event, partId: string, options?: { name?: string }) => {
+      return promotePartToBuild(requireDatabase().db, partId, options)
+    }
+  )
 
   ipcMain.handle(
     'systems:update',
