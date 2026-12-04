@@ -1,6 +1,7 @@
 /**
- * Sample Materiel Excel workbook for first-time spreadsheet import.
- * Headers match export / excel-import parsers.
+ * Blank Materiel Excel template for spreadsheet-first import.
+ * Headers match export / excel-import parsers. One sample row on Inventory + Ammo;
+ * Builds / Logs are headers-only so a download → import works without Advanced pairing.
  */
 
 import ExcelJS from 'exceljs'
@@ -39,14 +40,14 @@ function autosize(sheet: ExcelJS.Worksheet, min = 10, max = 42): void {
   })
 }
 
-function addInstructions(workbook: ExcelJS.Workbook): void {
-  const sheet = workbook.addWorksheet(EXCEL_SHEET.instructions, {
+function addReadMe(workbook: ExcelJS.Workbook): void {
+  const sheet = workbook.addWorksheet(EXCEL_SHEET.readMe, {
     properties: { tabColor: { argb: `FF${BRAND_OD_DEEP}` } },
     views: [{ showGridLines: false }]
   })
   sheet.mergeCells('B2:G2')
   const title = sheet.getCell('B2')
-  title.value = 'MATERIEL — sample import workbook'
+  title.value = 'MATERIEL — blank Excel template'
   title.font = { name: 'Arial Black', size: 18, color: { argb: `FF${WHITE}` }, bold: true }
   title.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${BRAND_OD_DEEP}` } }
   title.alignment = { vertical: 'middle', horizontal: 'left' }
@@ -54,67 +55,73 @@ function addInstructions(workbook: ExcelJS.Workbook): void {
 
   const lines = [
     'How to use',
-    '1. Keep the Inventory / Builds / Logs / Ammo header row exactly as written (column names matter).',
-    '2. Replace the sample rows with your data, or delete sample rows and add your own.',
-    '3. Part IDs on Inventory must match Action/Primary, Barrel, Chassis/Furniture, Optic, and Suppressor cells on Builds.',
-    '4. Log “Build ID” values must match Builds “ID” (or leave Build ID blank only if you also supply pairing elsewhere).',
-    '5. Platforms: bolt_action, ar_pattern, or pistol (comma-separate on Inventory).',
-    '6. Session on Logs: Practice or Match. Ammo Type: Factory or Handload.',
-    '7. Dates: YYYY-MM-DD. Empty optional cells are fine.',
-    '8. Summary and Round Counts sheets are ignored on import (export-only / derived).',
-    '9. You can also re-import a Materiel Excel export — existing part/build/ammo IDs are reused; new rows are added.',
-    '10. Google Sheets: File → Download → Microsoft Excel (.xlsx), then Import Excel in Materiel Settings.',
+    '1. Keep header rows exactly as written (column names matter for Import spreadsheet).',
+    '2. Replace the Inventory / Ammo sample rows (or delete them) and add your own. Builds and Logs start empty — add rows when ready.',
+    '3. Save as .xlsx (Excel or Google Sheets → File → Download → Microsoft Excel).',
+    '4. In Materiel: Settings → Data → Import spreadsheet…',
+    '5. Existing IDs are reused; new IDs create new rows. Summary / Round Counts are export-only (ignored on import).',
     '',
-    'Minimum for a bolt rifle',
-    '• Inventory: one Action (with Serial), one Barrel (Cartridge + Name), optional Chassis',
-    '• Builds: Name + Action/Primary + Barrel (Chassis optional — Materiel can placeholder)',
+    'Logs drive wear',
+    '• Session Logs are the source of truth for round counts. Prefer logging rounds here rather than inventing Lifetime rounds on Inventory.',
+    '• Lifetime rounds / Rounds since clean on Inventory may seed opening balances on first import; after that, edit or delete Logs to change wear.',
+    '• Builds are assembly / navigation — they are not a separate wear counter.',
+    '',
+    'Simple vs Advanced sheets',
+    '• Simple (wear-first): fill Inventory (Barrel, Action as rifle, Pistol, Lower as AR, Trigger, Suppressor). Skip Builds until you unlock Advanced.',
+    '• Advanced: also fill Builds (Action/Primary + Barrel + Chassis/Furniture; Optic / Suppressor optional). Log Build ID should match Builds ID.',
+    '• Spare barrels: Inventory Type=Barrel with no parent build is fine in Simple — add Logs once a build exists (or import Builds later).',
+    '',
+    'Required columns',
+    '• Inventory: ID, Type, Manufacturer (Serial required for Action / Lower / Pistol / Frame / serialized Suppressors).',
+    '• Builds: Name, Action/Primary, Barrel (IDs must exist on Inventory). Chassis/Furniture optional — Materiel can placeholder.',
+    '• Logs: Date (YYYY-MM-DD), Location, Rounds, plus Build ID and/or Barrel ID (Barrel ID alone only works when that barrel has exactly one build).',
+    '• Ammo: Type (Factory|Handload), Cartridge, Qty, Acquired (YYYY-MM-DD).',
+    '',
+    'Types & platforms',
+    '• Platforms: bolt_action, ar_pattern, pistol (comma-separate on Inventory).',
+    '• Wear-oriented types: Barrel, Action (rifle), Pistol, Lower (AR), Frame, Trigger, Suppressor.',
+    '• Muzzle type: Suppressor or Brake (Suppressor rows). Serial required when Muzzle type is Suppressor.',
+    '• Session on Logs: Practice or Match. Place / % of Winner only for Match.',
+    '',
+    'Minimum bolt rifle (Advanced path)',
+    '• Inventory: Action (Serial) + Barrel (Name + Cartridge) + optional Chassis',
+    '• Builds: Name + Action/Primary + Barrel',
     '• Logs: Date + Location + Rounds + Build ID'
   ]
   lines.forEach((line, i) => {
     const cell = sheet.getCell(`B${4 + i}`)
     cell.value = line
+    const heading =
+      line === 'How to use' ||
+      line === 'Logs drive wear' ||
+      line === 'Simple vs Advanced sheets' ||
+      line === 'Required columns' ||
+      line === 'Types & platforms' ||
+      line.startsWith('Minimum')
     cell.font = {
       name: 'Calibri',
-      size: line.startsWith('How') || line.startsWith('Minimum') ? 13 : 11,
-      bold: line.startsWith('How') || line.startsWith('Minimum'),
+      size: heading ? 13 : 11,
+      bold: heading,
       color: { argb: `FF${BRAND_OD_DEEP}` }
     }
   })
-  sheet.getColumn(2).width = 110
+  sheet.getColumn(2).width = 118
 }
 
+/** Blank template: Read me + headers + sample Inventory / Ammo rows. */
 export async function buildMaterielSampleExcelBuffer(): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'Materiel'
   workbook.created = new Date()
   workbook.modified = new Date()
 
-  addInstructions(workbook)
+  addReadMe(workbook)
 
   const inventory = workbook.addWorksheet(EXCEL_SHEET.inventory, {
     properties: { tabColor: { argb: `FF${BRAND_SAND}` } }
   })
   inventory.addRow([...INVENTORY_HEADERS])
   styleHeaderRow(inventory.getRow(1))
-  inventory.addRow([
-    'act-sample-1',
-    'Action',
-    'bolt_action',
-    'Impact Precision',
-    '737R',
-    null,
-    null,
-    'SAMPLE-ACT-001',
-    'In Stock',
-    0,
-    0,
-    null,
-    null,
-    null,
-    null,
-    null,
-    'Sample action — replace me'
-  ])
   inventory.addRow([
     'bar-sample-1',
     'Barrel',
@@ -125,74 +132,26 @@ export async function buildMaterielSampleExcelBuffer(): Promise<Buffer> {
     '6.5 Creedmoor',
     null,
     'In Stock',
-    120,
-    40,
-    50,
+    null,
+    0,
+    0,
+    1000,
     3000,
     8,
-    'S&S',
+    'Shop',
     null,
-    'Sample barrel — replace me'
-  ])
-  inventory.addRow([
-    'chassis-sample-1',
-    'Chassis',
-    'bolt_action',
-    'MDT',
-    'ACC Elite',
-    null,
-    null,
-    null,
-    'In Stock',
-    0,
-    0,
-    null,
-    null,
-    null,
-    null,
-    null,
-    'Sample chassis'
-  ])
-  inventory.addRow([
-    'optic-sample-1',
-    'Optic',
-    'bolt_action',
-    'Nightforce',
-    'ATACR 5-25',
-    null,
-    null,
-    null,
-    'In Stock',
-    0,
-    0,
-    null,
-    null,
-    null,
-    null,
-    null,
-    'Sample optic'
+    'Sample wear item — replace or delete'
   ])
   autosize(inventory)
   inventory.views = [{ state: 'frozen', ySplit: 1 }]
+  inventory.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: INVENTORY_HEADERS.length }
+  }
 
   const builds = workbook.addWorksheet(EXCEL_SHEET.builds)
   builds.addRow([...BUILDS_HEADERS])
   styleHeaderRow(builds.getRow(1))
-  builds.addRow([
-    'build-sample-1',
-    'Sample Match 6.5',
-    'custom',
-    'bolt_action',
-    'act-sample-1',
-    'bar-sample-1',
-    'chassis-sample-1',
-    'optic-sample-1',
-    null,
-    null,
-    null,
-    null,
-    'Sample build — IDs must match Inventory'
-  ])
   autosize(builds)
   builds.views = [{ state: 'frozen', ySplit: 1 }]
 
@@ -201,38 +160,6 @@ export async function buildMaterielSampleExcelBuffer(): Promise<Buffer> {
   })
   logs.addRow([...LOGS_HEADERS])
   styleHeaderRow(logs.getRow(1))
-  logs.addRow([
-    null,
-    '2026-03-15',
-    2026,
-    'build-sample-1',
-    'bar-sample-1',
-    'Local range',
-    20,
-    'Practice',
-    '6.5 Creedmoor',
-    2720,
-    null,
-    null,
-    null,
-    'Sample session'
-  ])
-  logs.addRow([
-    null,
-    '2026-04-02',
-    2026,
-    'build-sample-1',
-    'bar-sample-1',
-    'Club match',
-    48,
-    'Match',
-    '6.5 Creedmoor',
-    null,
-    3,
-    92.5,
-    null,
-    'Sample match'
-  ])
   autosize(logs)
   logs.views = [{ state: 'frozen', ySplit: 1 }]
 
@@ -252,9 +179,10 @@ export async function buildMaterielSampleExcelBuffer(): Promise<Buffer> {
     null,
     null,
     null,
-    'Sample factory ammo'
+    'Sample ammo lot — replace or delete'
   ])
   autosize(ammo)
+  ammo.views = [{ state: 'frozen', ySplit: 1 }]
 
   const arrayBuffer = await workbook.xlsx.writeBuffer()
   return Buffer.from(arrayBuffer)

@@ -4,6 +4,13 @@
 
 import ExcelJS from 'exceljs'
 import type Database from 'better-sqlite3-multiple-ciphers'
+import {
+  AMMO_HEADERS,
+  BUILDS_HEADERS,
+  EXCEL_SHEET,
+  INVENTORY_HEADERS,
+  LOGS_HEADERS
+} from '../../shared/excel'
 import { listAmmoInventory } from './ammo'
 import { listParts } from './parts'
 import { ensureLocalProfile } from './profile'
@@ -232,28 +239,10 @@ function addSummarySheet(
 }
 
 function addInventorySheet(workbook: ExcelJS.Workbook, parts: ReturnType<typeof listParts>): void {
-  const sheet = workbook.addWorksheet('Inventory', {
+  const sheet = workbook.addWorksheet(EXCEL_SHEET.inventory, {
     properties: { tabColor: { argb: `FF${BRAND_SAND}` } }
   })
-  const headers = [
-    'ID',
-    'Type',
-    'Platforms',
-    'Manufacturer',
-    'Model',
-    'Name',
-    'Cartridge',
-    'Serial',
-    'Status',
-    'Lifetime rounds',
-    'Rounds since clean',
-    'Maint. interval',
-    'Barrel life',
-    'Twist',
-    'Gunsmith',
-    'Value',
-    'Notes'
-  ]
+  const headers = [...INVENTORY_HEADERS]
   sheet.addRow(headers)
   styleHeaderRow(sheet.getRow(1))
   for (const part of parts) {
@@ -267,6 +256,7 @@ function addInventorySheet(workbook: ExcelJS.Workbook, parts: ReturnType<typeof 
       part.caliber,
       part.serialNumber,
       part.status,
+      part.muzzleType,
       part.totalRoundCount,
       part.roundsAfterCleaning,
       part.maintenanceInterval,
@@ -286,22 +276,8 @@ function addInventorySheet(workbook: ExcelJS.Workbook, parts: ReturnType<typeof 
 }
 
 function addBuildsSheet(workbook: ExcelJS.Workbook, systems: ReturnType<typeof listSystems>): void {
-  const sheet = workbook.addWorksheet('Builds')
-  const headers = [
-    'ID',
-    'Name',
-    'Type',
-    'Platform',
-    'Action/Primary',
-    'Barrel',
-    'Chassis/Furniture',
-    'Optic',
-    'Suppressor',
-    'Factory mfr',
-    'Factory model',
-    'Factory cartridge',
-    'Notes'
-  ]
+  const sheet = workbook.addWorksheet(EXCEL_SHEET.builds)
+  const headers = [...BUILDS_HEADERS]
   sheet.addRow(headers)
   styleHeaderRow(sheet.getRow(1))
   for (const system of systems) {
@@ -326,25 +302,10 @@ function addBuildsSheet(workbook: ExcelJS.Workbook, systems: ReturnType<typeof l
 }
 
 function addLogsSheet(workbook: ExcelJS.Workbook, logs: ReturnType<typeof listShootingLogs>): void {
-  const sheet = workbook.addWorksheet('Logs', {
+  const sheet = workbook.addWorksheet(EXCEL_SHEET.logs, {
     properties: { tabColor: { argb: `FF${BRAND_OD}` } }
   })
-  const headers = [
-    'ID',
-    'Date',
-    'Year',
-    'Build ID',
-    'Barrel ID',
-    'Location',
-    'Rounds',
-    'Session',
-    'Cartridge',
-    'Velocity',
-    'Place',
-    '% of Winner',
-    'Ammo ID',
-    'Notes'
-  ]
+  const headers = [...LOGS_HEADERS]
   sheet.addRow(headers)
   styleHeaderRow(sheet.getRow(1))
   for (const log of logs) {
@@ -427,22 +388,8 @@ function addRoundCountsSheet(
 }
 
 function addAmmoSheet(workbook: ExcelJS.Workbook, ammo: ReturnType<typeof listAmmoInventory>): void {
-  const sheet = workbook.addWorksheet('Ammo')
-  const headers = [
-    'ID',
-    'Label',
-    'Type',
-    'Cartridge',
-    'Qty',
-    'Acquired',
-    'Manufacturer',
-    'Lot',
-    'Bullet mfr',
-    'Powder mfr',
-    'Primer mfr',
-    'Case mfr',
-    'Notes'
-  ]
+  const sheet = workbook.addWorksheet(EXCEL_SHEET.ammo)
+  const headers = [...AMMO_HEADERS]
   sheet.addRow(headers)
   styleHeaderRow(sheet.getRow(1))
   for (const lot of ammo) {

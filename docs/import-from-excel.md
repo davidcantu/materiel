@@ -1,61 +1,58 @@
-# Import / Export (Excel + JSON)
+# Spreadsheet import / export
 
-## Export to Excel
+Materiel uses **Excel `.xlsx` workbooks** for bulk data — not a user-facing JSON file format.
 
-**Settings → Import / Export → Export Excel…** writes a `.xlsx` workbook with tabs:
+## Export spreadsheet
+
+**Settings → Data → Export spreadsheet…** writes a `.xlsx` workbook with tabs:
 
 | Sheet | Contents |
 | --- | --- |
 | **Summary** | Brand-styled dashboard: lifetime rounds, this year, builds, inventory; yearly bar graphic; top barrels |
-| **Inventory** | All parts (filterable header row) |
+| **Inventory** | All parts (includes **Muzzle type**; filterable header row) |
 | **Builds** | Complete systems |
 | **Logs** | Session history (includes Year column) |
 | **Round Counts** | Lifetime rounds by tracked part + yearly totals from logs |
 | **Ammo** | On-hand ammo lots |
 
-Lifetime / yearly round totals on Summary and Round Counts are calculated from **shooting logs**. Part `totalRoundCount` values are also listed for wear components.
+Lifetime / yearly round totals on Summary and Round Counts are calculated from **shooting logs** (logs drive wear). Part `totalRoundCount` values are also listed for wear components.
 
-## Import from Excel (native)
+## Blank template + import
 
-**Settings → Import / Export** supports:
+**Settings → Data** supports:
 
-1. **Download sample Excel…** — filled workbook with an Instructions tab plus sample Inventory / Builds / Logs / Ammo rows (same headers as export).
-2. **Import Excel…** — pick a `.xlsx` (sample, edited sample, Google Sheets download, or a Materiel export).
+1. **Download blank template…** — Read me tab + Inventory / Builds / Logs / Ammo headers; one sample Inventory row and one sample Ammo row (same headers as export).
+2. **Import spreadsheet…** — pick a `.xlsx` (blank template, edited template, Google Sheets download, or a Materiel export).
 
 Import rules:
 
 - Headers on Inventory / Builds / Logs / Ammo must match export column names.
 - Part IDs on Inventory must match Action/Primary, Barrel, Chassis/Furniture, Optic, and Suppressor cells on Builds.
-- Log **Build ID** should match Builds **ID**.
+- Log **Build ID** should match Builds **ID** (or use a unique **Barrel ID** when that barrel has exactly one build).
 - Existing part / build / ammo IDs are **reused**; new rows are created.
 - **Summary** and **Round Counts** sheets are ignored (derived / display-only).
-- Bolt builds without Chassis get a shared placeholder chassis (same as JSON import).
+- Bolt builds without Chassis get a shared placeholder chassis.
 
-## JSON import (still available)
+### Simple vs Advanced
 
-IPC `import:pick-json-file` / `import:from-json` still accept **MaterielImportDocument** v1 for automation and the Claude conversion path below. The Settings UI focuses on Excel.
+- **Simple (wear-first):** fill **Inventory** (Barrel, Action, Pistol, Lower, Trigger, Suppressor). Skip **Builds** until Advanced. Add **Logs** once builds exist (or import Builds later).
+- **Advanced:** also fill **Builds** (Action/Primary + Barrel; Chassis/Furniture optional). Prefer Log **Build ID**.
+
+### Required columns
+
+| Sheet | Required |
+| --- | --- |
+| Inventory | ID, Type, Manufacturer (Serial for Action / Lower / Pistol / Frame / serialized Suppressors) |
+| Builds | Name, Action/Primary, Barrel |
+| Logs | Date (YYYY-MM-DD), Location, Rounds, plus Build ID and/or Barrel ID |
+| Ammo | Type (Factory\|Handload), Cartridge, Qty, Acquired (YYYY-MM-DD) |
+
+**Muzzle type** on Inventory: `Suppressor` or `Brake` for Suppressor rows.
 
 ## Why builds need furniture
 
 Builds require **Action + Barrel + Chassis** (bolt) or equivalent core slots. Shooting logs attach to **builds**, not bare parts. Missing furniture can use the placeholder chassis; swap a real chassis later in the app.
 
-## Claude prompt (optional: nonstandard sheets → JSON)
+## Nonstandard sheets
 
-If your spreadsheet does **not** match Materiel headers, convert with Claude then import JSON via IPC/tools:
-
-```text
-You are converting a firearms spreadsheet into Materiel import JSON.
-
-Goal: produce ONE valid JSON document I can save as materiel-import.json and import in Materiel.
-
-Rules:
-1. Output ONLY JSON (no markdown fences, no commentary).
-2. Use schema version 1.
-3. Prefer explicit builds pairing each action with its barrel.
-4. If pairing is ambiguous, set "options": { "autoPairBuilds": true, "createPlaceholderChassis": true }.
-5. Emit logs with buildId (or actionId+barrelId), date (YYYY-MM-DD), location, roundsFired, sessionType Practice|Match.
-6. Give every part a stable string id.
-7. Default platform is bolt_action unless the sheet clearly indicates AR or pistol.
-```
-
-See `src/shared/import.ts` for the full TypeScript shape (parts, builds, logs, ammo).
+If a spreadsheet does **not** match Materiel headers, reshape columns to match this template (or export once and copy headers), then Import spreadsheet. There is no Settings JSON import path.

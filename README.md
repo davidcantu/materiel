@@ -127,10 +127,10 @@ docs/
 
 Env templates: `.env.development`, `.env.test`, `.env.production`, and `.env.example` (no secrets).
 
-## Import / Export
+## Spreadsheet data
 
-- **Export Excel** from **Settings → Import / Export** — multi-sheet workbook (Summary, Inventory, Builds, Logs, Round Counts, Ammo) with yearly + lifetime rounds.
-- **Import JSON** from the same Settings panel. For spreadsheets, use the Claude prompt in [docs/import-from-excel.md](./docs/import-from-excel.md) (action+barrel sheets get a placeholder chassis so builds/logs can import).
+- **Settings → Data** — blank template, Import spreadsheet, Export spreadsheet (.xlsx).
+- Workbook sheets: Summary, Inventory (incl. Muzzle type), Builds, Logs, Round Counts, Ammo. Logs drive wear. See [docs/import-from-excel.md](./docs/import-from-excel.md).
 
 ## Follow-ups
 
