@@ -14,6 +14,7 @@ import type { CompleteSystemInfo } from '../../../shared/systems'
 import {
   isSimpleFirearmPartType,
   isSimpleInventoryPartType,
+  isStubFurniturePart,
   isWearPartType,
   simpleFirearmLabel
 } from '../../../shared/wear'
@@ -188,6 +189,8 @@ export function InventoryPage({
     const q = search.trim().toLowerCase()
     const platformSet = new Set(availablePlatforms)
     return parts.filter((part) => {
+      // Promote/stub furniture is build scaffolding — keep it out of inventory lists.
+      if (isStubFurniturePart(part)) return false
       if (simpleMode && !isSimpleInventoryPartType(part.type)) return false
       if (!part.platforms.some((p) => platformSet.has(p))) return false
       if (platformFilter !== 'All' && !part.platforms.includes(platformFilter)) return false
@@ -740,6 +743,7 @@ export function InventoryPage({
             availablePlatforms.length < PLATFORMS.length ? availablePlatforms : undefined
           }
           appMode={appMode}
+          barrelOptions={parts.filter((part) => part.type === 'Barrel')}
           onClose={() => {
             setModalOpen(false)
             setEditing(null)

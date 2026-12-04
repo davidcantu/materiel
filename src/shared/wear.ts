@@ -101,3 +101,16 @@ export function defaultWearTarget(type: PartType): WearTarget {
   if (type === 'Barrel' || type === 'Trigger' || type === 'Suppressor') return 'self'
   return 'self'
 }
+
+/** Marker written into notes when promote synthesizes furniture stubs. */
+export const STUB_FURNITURE_NOTE = '<!--materiel:stub-furniture-->'
+
+export function isStubFurniturePart(part: {
+  type: PartType
+  notes?: string | null
+}): boolean {
+  if (part.type !== 'Chassis' && part.type !== 'Upper' && part.type !== 'Handguard') {
+    return false
+  }
+  return Boolean(part.notes?.includes(STUB_FURNITURE_NOTE))
+}

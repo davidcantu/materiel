@@ -11,7 +11,6 @@
 import { randomUUID } from 'crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { isWearPartType, normalizeWearTarget } from '../../shared/wear'
-import { adjustSystemTotalRounds } from './systems'
 import type {
   NewShootingLogInput,
   PartType,
@@ -154,7 +153,15 @@ export function resolveSystemWearPartIds(db: Database.Database, system: SystemRo
   return [...ids]
 }
 
-function applyRoundDelta(db: Database.Database, partIds: string[], delta: number): void {
+/**
+ * Lifetime round totals are always recomputed from logs (SoT).
+ * This delta only adjusts rounds-since-maintenance.
+ */
+function applyMaintenanceRoundDelta(
+  db: Database.Database,
+  partIds: string[],
+  delta: number
+): void {
   if (delta === 0 || partIds.length === 0) return
 
   const select = db.prepare(
@@ -163,8 +170,7 @@ function applyRoundDelta(db: Database.Database, partIds: string[], delta: number
   )
   const update = db.prepare(
     `UPDATE parts
-     SET total_round_count = @total,
-         rounds_after_cleaning = @after,
+     SET rounds_after_cleaning = @after,
          updated_at = @updatedAt
      WHERE id = @id`
   )
@@ -173,10 +179,84 @@ function applyRoundDelta(db: Database.Database, partIds: string[], delta: number
     const part = select.get(id) as PartRow | undefined
     if (!part || !isRoundTrackedType(part.type)) continue
 
-    const total = Math.max(0, part.total_round_count + delta)
     const after = Math.max(0, part.rounds_after_cleaning + delta)
-    update.run({ id, total, after, updatedAt: nowIso() })
+    update.run({ id, after, updatedAt: nowIso() })
   }
+}
+
+/** Wear part ids that received rounds for a stored log row. */
+export function resolveLogWearPartIds(
+  db: Database.Database,
+  systemId: string | null,
+  barrelId: string | null
+): string[] {
+  if (systemId) {
+    const row = db
+      .prepare(`SELECT id, action_id, barrel_id, suppressor_id FROM systems WHERE id = ?`)
+      .get(systemId) as SystemRow | undefined
+    if (row) return resolveSystemWearPartIds(db, row)
+  }
+  if (barrelId) return [barrelId]
+  return []
+}
+
+/**
+ * Recompute `total_round_count` for every wear part as the sum of log rounds
+ * that targeted it. Logs remain the sole source of truth for lifetime wear.
+ * Does not touch rounds_after_cleaning (maintenance resets are separate).
+ */
+export function recomputePartRoundTotals(db: Database.Database): void {
+  const totals = new Map<string, number>()
+  const logs = db
+    .prepare(
+      `SELECT system_id, barrel_id, rounds_fired FROM shooting_logs
+       ORDER BY date ASC, created_at ASC`
+    )
+    .all() as Array<{ system_id: string | null; barrel_id: string | null; rounds_fired: number }>
+
+  for (const log of logs) {
+    const targets = resolveLogWearPartIds(db, log.system_id, log.barrel_id)
+    for (const id of targets) {
+      totals.set(id, (totals.get(id) ?? 0) + log.rounds_fired)
+    }
+  }
+
+  const wearParts = db
+    .prepare(`SELECT id, type FROM parts`)
+    .all() as Array<{ id: string; type: string }>
+  const update = db.prepare(
+    `UPDATE parts SET total_round_count = @total, updated_at = @updatedAt WHERE id = @id`
+  )
+  const updatedAt = nowIso()
+  for (const part of wearParts) {
+    if (!isRoundTrackedType(part.type)) continue
+    update.run({ id: part.id, total: totals.get(part.id) ?? 0, updatedAt })
+  }
+}
+
+/** Rebuild session aggregates on build shells from logs (not wear). */
+export function recomputeSystemRoundTotals(db: Database.Database): void {
+  db.prepare(`UPDATE systems SET total_rounds = 0`).run()
+  const rows = db
+    .prepare(
+      `SELECT system_id AS id, SUM(rounds_fired) AS rounds
+       FROM shooting_logs
+       WHERE system_id IS NOT NULL
+       GROUP BY system_id`
+    )
+    .all() as Array<{ id: string; rounds: number }>
+  const update = db.prepare(
+    `UPDATE systems SET total_rounds = @rounds, updated_at = @updatedAt WHERE id = @id`
+  )
+  const updatedAt = nowIso()
+  for (const row of rows) {
+    update.run({ id: row.id, rounds: row.rounds ?? 0, updatedAt })
+  }
+}
+
+function syncWearCachesFromLogs(db: Database.Database): void {
+  recomputePartRoundTotals(db)
+  recomputeSystemRoundTotals(db)
 }
 
 function applyAmmoDelta(
@@ -217,10 +297,8 @@ function applyLogSideEffects(
 ): void {
   const system = getSystem(db, systemId)
   const parts = resolveSystemWearPartIds(db, system)
-  applyRoundDelta(db, parts, direction * roundsFired)
+  applyMaintenanceRoundDelta(db, parts, direction * roundsFired)
   applyAmmoDelta(db, ammoId, direction * -1 * roundsFired)
-  // Session aggregate on the build shell — not a wear counter.
-  adjustSystemTotalRounds(db, systemId, direction * roundsFired)
 }
 
 /** When the build is gone, only the recorded wear part (and ammo) can be adjusted. */
@@ -237,7 +315,7 @@ function applyLogSideEffectsForLog(
     return
   }
   if (barrelId) {
-    applyRoundDelta(db, [barrelId], direction * roundsFired)
+    applyMaintenanceRoundDelta(db, [barrelId], direction * roundsFired)
   }
   applyAmmoDelta(db, ammoId, direction * -1 * roundsFired)
 }
@@ -357,6 +435,7 @@ export function addShootingLog(db: Database.Database, input: NewShootingLogInput
     } else {
       applyLogSideEffectsForLog(db, null, barrelId, input.roundsFired, ammoId, 1)
     }
+    syncWearCachesFromLogs(db)
 
     return getShootingLog(db, id)!
   })
@@ -380,6 +459,7 @@ export function deleteShootingLog(db: Database.Database, id: string): void {
       -1
     )
     db.prepare(`DELETE FROM shooting_logs WHERE id = ?`).run(id)
+    syncWearCachesFromLogs(db)
   })
 
   run()
@@ -472,6 +552,7 @@ export function updateShootingLog(
     } else {
       applyLogSideEffectsForLog(db, null, barrelId, roundsFired, ammoId, 1)
     }
+    syncWearCachesFromLogs(db)
     return getShootingLog(db, input.id)!
   })
 

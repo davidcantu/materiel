@@ -50,6 +50,8 @@ type PartFormModalProps = {
   /** When set, platform chips are limited/locked to these platforms. */
   lockPlatforms?: Platform[]
   appMode?: AppMode
+  /** Inventory barrels available to link when wear grain = barrel. */
+  barrelOptions?: PartInfo[]
   onClose: () => void
   onSave: (input: PartInput) => Promise<void>
 }
@@ -135,6 +137,7 @@ export function PartFormModal({
   lockType = false,
   lockPlatforms,
   appMode = 'advanced',
+  barrelOptions = [],
   onClose,
   onSave
 }: PartFormModalProps): React.JSX.Element {
@@ -154,6 +157,18 @@ export function PartFormModal({
   }, [editing, lockType, form.platforms, form.type, simpleMode])
 
   const showWearGrain = isSimpleFirearmPartType(form.type)
+
+  const linkableBarrels = useMemo(() => {
+    const platformSet = new Set(form.platforms)
+    return barrelOptions.filter(
+      (barrel) =>
+        barrel.type === 'Barrel' &&
+        barrel.id !== initial?.id &&
+        barrel.status !== 'Sold' &&
+        barrel.status !== 'Retired' &&
+        barrel.platforms.some((p) => platformSet.has(p))
+    )
+  }, [barrelOptions, form.platforms, initial?.id])
 
   const platformChoices = useMemo(() => {
     if (lockPlatforms?.length) return lockPlatforms
@@ -284,7 +299,14 @@ export function PartFormModal({
       // Wear rounds come from logs only — never mutate totalRoundCount from this form.
       if (showWearGrain) {
         input.wearTarget = form.wearTarget
-        input.linkedBarrelId = form.wearTarget === 'barrel' ? form.linkedBarrelId || null : null
+        if (form.wearTarget === 'barrel') {
+          if (!form.linkedBarrelId.trim()) {
+            throw new Error('Select a linked barrel for wear tracking')
+          }
+          input.linkedBarrelId = form.linkedBarrelId.trim()
+        } else {
+          input.linkedBarrelId = null
+        }
       }
       if (form.type === 'Suppressor') {
         input.muzzleType = form.muzzleType
@@ -513,7 +535,9 @@ export function PartFormModal({
               <button
                 type="button"
                 className={`chip${form.wearTarget === 'self' ? ' active' : ''}`}
-                onClick={() => setField('wearTarget', 'self')}
+                onClick={() => {
+                  setField('wearTarget', 'self')
+                }}
               >
                 This firearm
               </button>
@@ -525,10 +549,36 @@ export function PartFormModal({
                 Linked barrel
               </button>
             </div>
-            <span className="muted field-hint">
-              Logs bump only the chosen wear item. Link a barrel in Advanced inventory when you
-              track the tube separately.
-            </span>
+            {form.wearTarget === 'barrel' ? (
+              <label className="field" style={{ marginTop: '0.65rem' }}>
+                <span className="field-label">Barrel</span>
+                <select
+                  value={form.linkedBarrelId}
+                  onChange={(e) => setField('linkedBarrelId', e.target.value)}
+                  required
+                >
+                  <option value="">
+                    {linkableBarrels.length === 0
+                      ? 'Add a barrel in Inventory first…'
+                      : 'Select barrel…'}
+                  </option>
+                  {linkableBarrels.map((barrel) => (
+                    <option key={barrel.id} value={barrel.id}>
+                      {[barrel.name, barrel.manufacturer, barrel.caliber]
+                        .filter(Boolean)
+                        .join(' · ') || barrel.id}
+                    </option>
+                  ))}
+                </select>
+                <span className="muted field-hint">
+                  Logs bump this barrel only — the firearm row stays the assembly identity.
+                </span>
+              </label>
+            ) : (
+              <span className="muted field-hint">
+                Logs bump this firearm row. Switch to a linked barrel to track the tube instead.
+              </span>
+            )}
           </div>
         ) : null}
 

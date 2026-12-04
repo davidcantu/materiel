@@ -17,7 +17,7 @@ import {
   isValidPlatform,
   type Platform
 } from '../../shared/platforms'
-import { isSimpleFirearmPartType } from '../../shared/wear'
+import { isSimpleFirearmPartType, STUB_FURNITURE_NOTE } from '../../shared/wear'
 import { createPart, getPart, setPartStatus, updatePart } from './parts'
 import type {
   CompleteSystem,
@@ -735,7 +735,8 @@ function promoteWithStubCore(
     manufacturer: input.manufacturer,
     type: furnitureType,
     platforms: [input.platform],
-    model: input.model
+    model: input.model,
+    notes: STUB_FURNITURE_NOTE
   }).id
 
   return createCustomSystem(db, {

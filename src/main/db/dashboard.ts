@@ -20,6 +20,7 @@ import {
 } from '../../shared/dashboard'
 import { PLATFORMS, type Platform } from '../../shared/platforms'
 import { isMaintenanceTracked, type PartInfo } from '../../shared/parts'
+import { isWearPartType } from '../../shared/wear'
 import { listAmmoInventory } from './ammo'
 import { listAars } from './aar'
 import { getPpewsTrends } from './trends'
@@ -71,19 +72,23 @@ function buildMaintenanceDue(parts: PartInfo[]): BarrelHealthItem[] {
   return parts
     .filter(
       (part) =>
-        part.type === 'Barrel' &&
+        (isWearPartType(part.type) || isMaintenanceTracked(part.type)) &&
         part.maintenanceInterval != null &&
-        part.maintenanceInterval > 0
+        part.maintenanceInterval > 0 &&
+        part.status !== 'Sold' &&
+        part.status !== 'Retired'
     )
     .map((part) => {
       const interval = part.maintenanceInterval as number
       const percent = Math.round((part.roundsAfterCleaning / interval) * 100)
       return {
         partId: part.id,
-        title: barrelTitle(part),
+        title: partTitle(part),
         percent,
         tone: maintenanceTone(percent),
-        detail: `${part.roundsAfterCleaning.toLocaleString()} / ${interval.toLocaleString()} since clean`
+        detail: `${part.roundsAfterCleaning.toLocaleString()} / ${interval.toLocaleString()} since clean`,
+        canLog: isWearPartType(part.type),
+        canMaintain: true
       }
     })
     .sort((a, b) => b.percent - a.percent || a.title.localeCompare(b.title))
@@ -101,7 +106,9 @@ function buildBarrelLife(parts: PartInfo[]): BarrelHealthItem[] {
         title: barrelTitle(part),
         percent,
         tone: maintenanceTone(percent),
-        detail: `${part.totalRoundCount.toLocaleString()} / ${life.toLocaleString()} rounds`
+        detail: `${part.totalRoundCount.toLocaleString()} / ${life.toLocaleString()} rounds`,
+        canLog: true,
+        canMaintain: isMaintenanceTracked(part.type)
       }
     })
     .sort((a, b) => b.percent - a.percent || a.title.localeCompare(b.title))

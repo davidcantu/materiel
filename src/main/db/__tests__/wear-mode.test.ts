@@ -7,7 +7,12 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { openTestDatabase } from '../connection'
 import { createPart, getPart, updatePart } from '../parts'
 import { ensureLocalProfile, getProfile, updateProfile } from '../profile'
-import { addShootingLog, listShootingLogs } from '../shooting-logs'
+import {
+  addShootingLog,
+  deleteShootingLog,
+  listShootingLogs,
+  recomputePartRoundTotals
+} from '../shooting-logs'
 import { createCustomSystem, promotePartToBuild } from '../systems'
 
 const dirs: string[] = []
@@ -96,6 +101,45 @@ test('promote pistol keeps wear rounds on the wear item', () => {
       roundsFired: 10
     })
     assert.equal(getPart(db, pistol.id)?.totalRoundCount, 50)
+  } finally {
+    db.close()
+  }
+})
+
+test('recomputePartRoundTotals restores lifetime wear from logs (SoT)', () => {
+  const db = setup()
+  try {
+    const barrel = createPart(db, {
+      manufacturer: 'Proof',
+      type: 'Barrel',
+      name: 'SoT',
+      caliber: '6mm',
+      gunsmith: 'Shop'
+    })
+    addShootingLog(db, {
+      wearPartId: barrel.id,
+      date: '2026-12-01',
+      location: 'Range',
+      roundsFired: 30,
+      cartridge: '6mm'
+    })
+    addShootingLog(db, {
+      id: 'log-2',
+      wearPartId: barrel.id,
+      date: '2026-12-02',
+      location: 'Range',
+      roundsFired: 20,
+      cartridge: '6mm'
+    })
+    assert.equal(getPart(db, barrel.id)?.totalRoundCount, 50)
+
+    // Corrupt the cache — recompute must restore from logs.
+    db.prepare(`UPDATE parts SET total_round_count = 999 WHERE id = ?`).run(barrel.id)
+    recomputePartRoundTotals(db)
+    assert.equal(getPart(db, barrel.id)?.totalRoundCount, 50)
+
+    deleteShootingLog(db, 'log-2')
+    assert.equal(getPart(db, barrel.id)?.totalRoundCount, 30)
   } finally {
     db.close()
   }

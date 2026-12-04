@@ -216,6 +216,8 @@ function AppShell(): React.JSX.Element {
             onNavigateInventory={() => setActive('inventory')}
             onNavigateBuilds={() => setActive('builds')}
             onNavigateAars={() => setActive('aars')}
+            onLogged={() => void refreshLogProgress()}
+            appMode={appMode}
           />
         ) : null}
         {view === 'inventory' ? (

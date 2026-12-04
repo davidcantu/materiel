@@ -29,7 +29,10 @@ export {
   updateShootingLog,
   deleteShootingLog,
   getShootingLog,
-  listShootingLogs
+  listShootingLogs,
+  recomputePartRoundTotals,
+  recomputeSystemRoundTotals,
+  resolveSystemWearPartIds
 } from './shooting-logs'
 export {
   synthesizeFactoryParts,
