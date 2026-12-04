@@ -1,6 +1,6 @@
 /**
- * Shared Excel sheet names / headers for Materiel export, sample template, and import.
- * Keep in sync with export-excel sheet builders.
+ * Shared Excel sheet names / headers for Materiel export, blank template, and import.
+ * Keep in sync with export-excel sheet builders and excel-import parsers.
  */
 
 export const EXCEL_SHEET = {
@@ -10,8 +10,12 @@ export const EXCEL_SHEET = {
   logs: 'Logs',
   roundCounts: 'Round Counts',
   ammo: 'Ammo',
-  instructions: 'Instructions'
+  /** Guidance tab — blank template + sample workbook. */
+  readMe: 'Read me'
 } as const
+
+/** @deprecated Use EXCEL_SHEET.readMe — kept for older workbooks that still use "Instructions". */
+export const EXCEL_SHEET_INSTRUCTIONS_LEGACY = 'Instructions'
 
 export const INVENTORY_HEADERS = [
   'ID',
@@ -23,6 +27,7 @@ export const INVENTORY_HEADERS = [
   'Cartridge',
   'Serial',
   'Status',
+  'Muzzle type',
   'Lifetime rounds',
   'Rounds since clean',
   'Maint. interval',
@@ -81,3 +86,9 @@ export const AMMO_HEADERS = [
   'Case mfr',
   'Notes'
 ] as const
+
+/** Columns that must exist for a successful import (others are optional). */
+export const INVENTORY_REQUIRED_HEADERS = ['ID', 'Type', 'Manufacturer'] as const
+export const BUILDS_REQUIRED_HEADERS = ['Name', 'Action/Primary', 'Barrel'] as const
+export const LOGS_REQUIRED_HEADERS = ['Date', 'Location', 'Rounds'] as const
+export const AMMO_REQUIRED_HEADERS = ['Type', 'Cartridge', 'Qty', 'Acquired'] as const

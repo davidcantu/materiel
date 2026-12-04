@@ -1,9 +1,9 @@
 /**
- * Materiel JSON import document (v1).
- * Used by Settings → Import and by the Excel→JSON Claude prompt.
+ * Materiel import document (v1).
+ * Internal bridge for Excel import (and programmatic / test JSON). Not a user-facing file format.
  */
 
-import type { PartType } from './parts'
+import type { MuzzleType, PartType } from './parts'
 import type { Platform } from './platforms'
 import type { SessionType } from './shooting-logs'
 
@@ -22,6 +22,8 @@ export type MaterielImportPart = {
   gunsmith?: string | null
   serialNumber?: string | null
   platforms?: Platform[]
+  /** Suppressor or Brake — for Type=Suppressor rows. */
+  muzzleType?: MuzzleType | null
   totalRoundCount?: number
   roundsAfterCleaning?: number
   maintenanceInterval?: number | null
