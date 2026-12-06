@@ -100,6 +100,9 @@ function parseInventory(sheet: ExcelJS.Worksheet): MaterielImportPart[] {
     if (!id || !type || !manufacturer) {
       throw new Error(`Inventory row ${r}: ID, Type, and Manufacturer are required`)
     }
+    const muzzleRaw = getText(row, map, 'Muzzle type')
+    const muzzleType =
+      muzzleRaw === 'Suppressor' || muzzleRaw === 'Brake' ? muzzleRaw : undefined
     parts.push({
       id,
       type: type as PartType,
@@ -109,6 +112,7 @@ function parseInventory(sheet: ExcelJS.Worksheet): MaterielImportPart[] {
       caliber: getText(row, map, 'Cartridge') || null,
       serialNumber: getText(row, map, 'Serial') || null,
       platforms: parsePlatforms(getText(row, map, 'Platforms')),
+      muzzleType,
       totalRoundCount: getNumber(row, map, 'Lifetime rounds') ?? undefined,
       roundsAfterCleaning: getNumber(row, map, 'Rounds since clean') ?? undefined,
       maintenanceInterval: getNumber(row, map, 'Maint. interval'),

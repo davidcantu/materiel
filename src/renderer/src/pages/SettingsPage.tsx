@@ -419,8 +419,8 @@ export function SettingsPage({
     }
   }
 
-  async function exportExcelFile(): Promise<void> {
-    if (!window.confirm(`${EXPORT_PLAINTEXT_WARNING}\n\nContinue with Export Excel?`)) {
+  async function exportSpreadsheet(): Promise<void> {
+    if (!window.confirm(`${EXPORT_PLAINTEXT_WARNING}\n\nContinue with Export spreadsheet?`)) {
       return
     }
     setExportBusy(true)
@@ -434,9 +434,9 @@ export function SettingsPage({
         }
         return
       }
-      const message = `Exported Excel workbook to ${result.path}`
+      const message = `Exported spreadsheet to ${result.path}`
       setExportMessage(message)
-      toast.success('Excel export saved')
+      toast.success('Spreadsheet export saved')
     } catch (err) {
       const text = err instanceof Error ? err.message : 'Export failed'
       setExportMessage(text)
@@ -446,7 +446,7 @@ export function SettingsPage({
     }
   }
 
-  async function downloadSampleExcel(): Promise<void> {
+  async function downloadBlankTemplate(): Promise<void> {
     setSampleBusy(true)
     setImportMessage(null)
     try {
@@ -458,10 +458,10 @@ export function SettingsPage({
         }
         return
       }
-      setImportMessage(`Sample workbook saved to ${result.path}`)
-      toast.success('Sample Excel saved')
+      setImportMessage(`Blank template saved to ${result.path}`)
+      toast.success('Blank spreadsheet template saved')
     } catch (err) {
-      const text = err instanceof Error ? err.message : 'Sample download failed'
+      const text = err instanceof Error ? err.message : 'Template download failed'
       setImportMessage(text)
       toast.error(text)
     } finally {
@@ -469,7 +469,7 @@ export function SettingsPage({
     }
   }
 
-  async function importExcelFile(): Promise<void> {
+  async function importSpreadsheet(): Promise<void> {
     setImportBusy(true)
     setImportMessage(null)
     try {
@@ -493,10 +493,10 @@ export function SettingsPage({
           ? ` · ${summary.warnings.length} warning${summary.warnings.length === 1 ? '' : 's'}`
           : ''
       setImportMessage(`Imported ${bits.join(', ')}${warn}`)
-      toast.success('Excel import complete')
+      toast.success('Spreadsheet import complete')
       onRefresh()
     } catch (err) {
-      const text = err instanceof Error ? err.message : 'Excel import failed'
+      const text = err instanceof Error ? err.message : 'Spreadsheet import failed'
       setImportMessage(text)
       toast.error(text)
     } finally {
@@ -1449,17 +1449,18 @@ export function SettingsPage({
 
       <section className="settings-panel settings-bento-wide">
         <div className="section-header">
-          <h2>Import / Export</h2>
+          <h2>Data</h2>
         </div>
         <p className="settings-note">
-          <strong>Download sample</strong> gives you a filled workbook (Instructions + Inventory /
-          Builds / Logs / Ammo). Edit it in Excel or Google Sheets (File → Download → .xlsx), then{' '}
-          <strong>Import Excel</strong>. Existing IDs are reused; new rows are added. Summary and
-          Round Counts sheets are ignored on import.
+          Materiel uses spreadsheets (.xlsx) for backup and bulk edit. Download the blank template
+          (Read me + headers + one sample Inventory / Ammo row), fill sheets in Excel or Google
+          Sheets, then Import spreadsheet. Session Logs drive wear — prefer logging rounds there.
+          Simple mode can stay on Inventory (+ Logs when Builds exist); Advanced also uses Builds.
         </p>
         <p className="muted settings-note">
-          <strong>Export Excel</strong> packs Summary, Inventory, Builds, Logs, Round Counts, and
-          Ammo — same headers the importer expects, so round-tripping works.
+          Export spreadsheet writes Summary, Inventory, Builds, Logs, Round Counts, and Ammo with
+          the same headers Import expects. Existing IDs are reused; new rows are added. Summary and
+          Round Counts are ignored on import.
         </p>
         <p className="form-error settings-note">{EXPORT_PLAINTEXT_WARNING}</p>
         <div className="row-actions">
@@ -1467,28 +1468,28 @@ export function SettingsPage({
             type="button"
             className="btn-ghost btn-with-icon"
             disabled={sampleBusy || importBusy}
-            onClick={() => void downloadSampleExcel()}
+            onClick={() => void downloadBlankTemplate()}
           >
             <Icon name="share" size={16} />
-            {sampleBusy ? 'Saving sample…' : 'Download sample Excel…'}
+            {sampleBusy ? 'Saving template…' : 'Download blank template…'}
           </button>
           <button
             type="button"
             className="btn-primary btn-with-icon"
             disabled={importBusy || sampleBusy}
-            onClick={() => void importExcelFile()}
+            onClick={() => void importSpreadsheet()}
           >
             <Icon name="add" size={16} />
-            {importBusy ? 'Importing…' : 'Import Excel…'}
+            {importBusy ? 'Importing…' : 'Import spreadsheet…'}
           </button>
           <button
             type="button"
             className="btn-ghost btn-with-icon"
             disabled={exportBusy}
-            onClick={() => void exportExcelFile()}
+            onClick={() => void exportSpreadsheet()}
           >
             <Icon name="share" size={16} />
-            {exportBusy ? 'Packing bags…' : 'Export Excel…'}
+            {exportBusy ? 'Packing bags…' : 'Export spreadsheet…'}
           </button>
         </div>
         {importMessage ? <p className="settings-note">{importMessage}</p> : null}

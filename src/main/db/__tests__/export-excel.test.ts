@@ -87,6 +87,11 @@ describe('buildMaterielExcelBuffer', () => {
     const names = workbook.worksheets.map((s) => s.name)
     assert.deepEqual(names, ['Summary', 'Inventory', 'Builds', 'Logs', 'Round Counts', 'Ammo'])
 
+    const inventory = workbook.getWorksheet('Inventory')
+    assert.ok(inventory)
+    const inventoryHeaders = String(JSON.stringify(inventory.getRow(1).values))
+    assert.match(inventoryHeaders, /Muzzle type/)
+
     const logs = workbook.getWorksheet('Logs')
     assert.ok(logs)
     assert.ok((logs.rowCount ?? 0) >= 3)

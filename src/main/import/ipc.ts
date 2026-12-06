@@ -1,5 +1,6 @@
 /**
- * JSON/Excel import + Excel export / sample template IPC.
+ * Spreadsheet import / export / blank template IPC.
+ * MaterielImportDocument remains an internal bridge (Excel → document → DB).
  */
 
 import { dialog, ipcMain } from 'electron'
@@ -12,50 +13,25 @@ import { buildMaterielSampleExcelBuffer } from '../db/excel-template'
 import { buildMaterielExcelBuffer } from '../db/export-excel'
 import { importMaterielDocument } from '../db/import-data'
 
-function parseJsonText(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    throw new Error('Selected file is not valid JSON')
-  }
-}
-
 function defaultExportFileName(): string {
   const stamp = new Date().toISOString().slice(0, 10)
   return `Materiel-export-${stamp}.xlsx`
 }
 
-function defaultSampleFileName(): string {
-  return 'Materiel-import-sample.xlsx'
+function defaultTemplateFileName(): string {
+  return 'Materiel-import-template.xlsx'
 }
 
 export function registerImportIpc(): void {
+  /** Programmatic / test path — not exposed in the Settings UI. */
   ipcMain.handle('import:from-json', (_event, document: MaterielImportDocument): MaterielImportResult => {
-    return importMaterielDocument(requireDatabase().db, document)
-  })
-
-  ipcMain.handle('import:pick-json-file', async (): Promise<MaterielImportResult> => {
-    const result = await dialog.showOpenDialog({
-      title: 'Import Materiel JSON',
-      properties: ['openFile'],
-      filters: [
-        { name: 'Materiel JSON', extensions: ['json'] },
-        { name: 'All files', extensions: ['*'] }
-      ]
-    })
-    if (result.canceled || result.filePaths.length === 0) {
-      return { ok: false, error: 'Import cancelled' }
-    }
-    const path = result.filePaths[0]!
-    const text = await readFile(path, 'utf8')
-    const document = parseJsonText(text)
     return importMaterielDocument(requireDatabase().db, document)
   })
 
   ipcMain.handle('import:pick-excel-file', async (): Promise<MaterielImportResult> => {
     try {
       const result = await dialog.showOpenDialog({
-        title: 'Import Materiel Excel',
+        title: 'Import Materiel spreadsheet',
         properties: ['openFile'],
         filters: [
           { name: 'Excel workbook', extensions: ['xlsx'] },
@@ -72,7 +48,7 @@ export function registerImportIpc(): void {
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Excel import failed'
+        error: error instanceof Error ? error.message : 'Spreadsheet import failed'
       }
     }
   })
@@ -80,7 +56,7 @@ export function registerImportIpc(): void {
   ipcMain.handle('export:excel', async (): Promise<MaterielExportResult> => {
     try {
       const save = await dialog.showSaveDialog({
-        title: 'Export Materiel Excel',
+        title: 'Export Materiel spreadsheet',
         defaultPath: defaultExportFileName(),
         filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }]
       })
@@ -102,8 +78,8 @@ export function registerImportIpc(): void {
   ipcMain.handle('export:sample-excel', async (): Promise<MaterielExportResult> => {
     try {
       const save = await dialog.showSaveDialog({
-        title: 'Save Materiel sample Excel',
-        defaultPath: defaultSampleFileName(),
+        title: 'Save Materiel blank spreadsheet template',
+        defaultPath: defaultTemplateFileName(),
         filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }]
       })
       if (save.canceled || !save.filePath) {
@@ -116,7 +92,7 @@ export function registerImportIpc(): void {
     } catch (error) {
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Sample download failed'
+        error: error instanceof Error ? error.message : 'Template download failed'
       }
     }
   })

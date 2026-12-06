@@ -47,14 +47,14 @@ function optionalString(value: unknown): string | null {
 
 function parseDocument(raw: unknown): MaterielImportDocument {
   if (!raw || typeof raw !== 'object') {
-    throw new Error('Import JSON must be an object')
+    throw new Error('Import document must be an object')
   }
   const doc = raw as MaterielImportDocument
   if (doc.version !== MATERIEL_IMPORT_VERSION) {
     throw new Error(`Unsupported import version (expected ${MATERIEL_IMPORT_VERSION})`)
   }
   if (!Array.isArray(doc.parts) || doc.parts.length === 0) {
-    throw new Error('Import JSON must include a non-empty parts array')
+    throw new Error('Import document must include a non-empty parts array')
   }
   return doc
 }
@@ -167,6 +167,7 @@ export function importMaterielDocument(
           gunsmith: part.gunsmith,
           serialNumber: part.serialNumber,
           platforms: part.platforms,
+          muzzleType: part.muzzleType,
           totalRoundCount: part.totalRoundCount ?? 0,
           roundsAfterCleaning: part.roundsAfterCleaning ?? 0,
           maintenanceInterval: part.maintenanceInterval,

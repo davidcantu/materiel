@@ -152,7 +152,7 @@ Maintenance is interval-based on parts that support it (e.g. barrels, actions, s
 | **Appearance** | Theme: System / Light / Dark |
 | **Tracking preferences** | Firearm types + ammo / loads / value + AAR-after-Practice toggle |
 | **AI API** | BYOK provider/key/model, Test connection, capabilities |
-| **Import / Export** | **Export Excel** (multi-sheet backup) or **Import JSON** (see [import-from-excel.md](./import-from-excel.md)) |
+| **Data** | Spreadsheet import / export and blank template (see [import-from-excel.md](./import-from-excel.md)) |
 
 Email remains your local identity. There is no license or activation screen.
 
