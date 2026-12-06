@@ -32,11 +32,12 @@ export function seedDemoIfEmpty(db: Database.Database): boolean {
       `INSERT INTO profile (
         id, username, first_name, last_name, email, city, state, country,
         competition_series, track_value, track_ammo, track_loads, tracked_platforms,
-        onboarding_complete, unlock_pin_set,
+        app_mode, onboarding_complete, unlock_pin_set,
         created_at, updated_at
       ) VALUES (
         'local-profile', 'david@example.local', 'David', 'Cantu', 'david@example.local', 'Austin', 'TX', 'USA',
-        '["PRS","NRL"]', 1, 1, 1, '["bolt_action","ar_pattern","pistol"]', 1, 0,
+        '["PRS","NRL"]', 1, 1, 1, '["bolt_action","ar_pattern","pistol"]',
+        'advanced', 1, 0,
         @createdAt, @createdAt
       )`
     ).run({ createdAt })

@@ -12,9 +12,11 @@ import {
   PLATFORMS,
   type Platform
 } from '../../../shared/platforms'
+import { systemHasDueMaintenance } from '../../../shared/system-maintenance'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/icons/Icon'
 import { LogSessionModal } from '../components/LogSessionModal'
+import { MaintenanceDueModal } from '../components/MaintenanceDueModal'
 import { PageFeedback } from '../components/PageFeedback'
 import { PageHeader } from '../components/PageHeader'
 import { SystemFormModal } from '../components/SystemFormModal'
@@ -62,6 +64,7 @@ export function BuildsPage({
   )
   const [logModalOpen, setLogModalOpen] = useState(false)
   const [logSystemId, setLogSystemId] = useState<string | null>(null)
+  const [maintenanceSystemId, setMaintenanceSystemId] = useState<string | null>(null)
 
   const filtersAreDefault = buildsFiltersEqual({ platform: platformFilter }, savedDefaults)
 
@@ -229,6 +232,20 @@ export function BuildsPage({
     await window.api.addLog(input)
     toast.success('Session logged.')
     await load()
+    const system = systems.find((row) => row.id === input.systemId)
+    if (system && systemHasDueMaintenance(system, partsById)) {
+      setMaintenanceSystemId(system.id)
+    }
+  }
+
+  async function handleMaintenanceReset(partId: string): Promise<void> {
+    try {
+      await window.api.resetPartMaintenance(partId)
+      toast.success('Maintenance marked — counter reset.')
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Maintenance reset failed')
+    }
   }
 
   const emptyBecauseFilter = !loading && systems.length > 0 && visibleSystems.length === 0
@@ -466,6 +483,13 @@ export function BuildsPage({
                     <button
                       type="button"
                       className="btn-ghost btn-sm"
+                      onClick={() => setMaintenanceSystemId(system.id)}
+                    >
+                      Mark maintenance
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
                       onClick={() => {
                         setEditing(system)
                         setModalOpen(true)
@@ -522,6 +546,16 @@ export function BuildsPage({
           onAmmoChanged={() => {
             void window.api.listAmmo().then(setAmmo)
           }}
+          onNavigateInventory={onNavigateInventory}
+        />
+      ) : null}
+
+      {maintenanceSystemId && systems.find((s) => s.id === maintenanceSystemId) ? (
+        <MaintenanceDueModal
+          system={systems.find((s) => s.id === maintenanceSystemId)!}
+          parts={parts}
+          onClose={() => setMaintenanceSystemId(null)}
+          onReset={handleMaintenanceReset}
         />
       ) : null}
     </div>

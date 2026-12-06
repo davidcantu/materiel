@@ -117,6 +117,10 @@ const api = {
     ipcRenderer.invoke('systems:create-custom', input),
   createFactorySystem: (input: FactorySystemInputInfo): Promise<CompleteSystemInfo> =>
     ipcRenderer.invoke('systems:create-factory', input),
+  promotePartToBuild: (
+    partId: string,
+    options?: { name?: string }
+  ): Promise<CompleteSystemInfo> => ipcRenderer.invoke('systems:promote-part', partId, options),
   updateSystem: (
     id: string,
     patch: Partial<CustomSystemInputInfo & FactorySystemInputInfo> & {

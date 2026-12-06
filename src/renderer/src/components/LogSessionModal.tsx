@@ -3,13 +3,16 @@ import type { AmmoInput, AmmoInventoryInfo } from '../../../shared/ammo'
 import { formatLogConfirmSummary } from '../../../shared/log-confirm'
 import { pickDefaultAmmo, rankLocations, systemCaliber } from '../../../shared/log-defaults'
 import type { PartInfo } from '../../../shared/parts'
+import { partTypeLabel } from '../../../shared/parts'
 import type {
   NewShootingLogInputInfo,
   SessionType,
   ShootingLogInfo
 } from '../../../shared/shooting-logs'
 import type { CompleteSystemInfo } from '../../../shared/systems'
+import { isWearPartType } from '../../../shared/wear'
 import { getLogSessionDefaults, rememberLogSessionDefaults } from '../lib/session-defaults'
+import { partPrimaryTitle } from '../lib/format'
 import { AmmoFormModal } from './AmmoFormModal'
 import { Modal } from './Modal'
 import { TypeaheadSelect } from './TypeaheadSelect'
@@ -23,14 +26,20 @@ type LogSessionModalProps = {
   initial?: ShootingLogInfo | null
   /** Prefill build when logging from a build card. */
   defaultSystemId?: string | null
+  /** Prefill wear item when logging from inventory / spare barrel. */
+  defaultWearPartId?: string | null
+  /** When true, prefer wear-item picker (Simple mode / inventory log). */
+  preferWearItems?: boolean
   onClose: () => void
   onSave: (input: NewShootingLogInputInfo, editingId?: string) => Promise<void>
   onAmmoChanged?: () => void
   onNavigateBuilds?: () => void
+  onNavigateInventory?: () => void
 }
 
 type FormState = {
   systemId: string
+  wearPartId: string
   ammoChoice: string
   cartridge: string
   date: string
@@ -92,23 +101,45 @@ function resolveAmmoChoice(options: {
   return picked ?? MANUAL_AMMO
 }
 
+function wearItemCaliber(part: PartInfo | undefined, partsById: Map<string, PartInfo>): string | null {
+  if (!part) return null
+  if (part.caliber) return part.caliber
+  if (part.linkedBarrelId) {
+    return partsById.get(part.linkedBarrelId)?.caliber ?? null
+  }
+  return null
+}
+
 function blankForm(
   systems: CompleteSystemInfo[],
   partsById: Map<string, PartInfo>,
   ammo: AmmoInventoryInfo[],
   logs: ShootingLogInfo[],
-  preferredSystemId?: string | null
+  preferredSystemId?: string | null,
+  preferredWearPartId?: string | null,
+  preferWearItems = false
 ): FormState {
   const sticky = getLogSessionDefaults()
-  const systemId =
-    (preferredSystemId && systems.some((s) => s.id === preferredSystemId)
-      ? preferredSystemId
+  const wearCandidates = [...partsById.values()].filter((part) => isWearPartType(part.type))
+  const wearPartId =
+    (preferredWearPartId && wearCandidates.some((p) => p.id === preferredWearPartId)
+      ? preferredWearPartId
       : null) ??
-    (sticky.systemId && systems.some((s) => s.id === sticky.systemId) ? sticky.systemId : null) ??
-    systems[0]?.id ??
-    ''
+    (preferWearItems ? (wearCandidates[0]?.id ?? '') : '')
+  const systemId =
+    wearPartId && preferWearItems
+      ? ''
+      : ((preferredSystemId && systems.some((s) => s.id === preferredSystemId)
+          ? preferredSystemId
+          : null) ??
+        (sticky.systemId && systems.some((s) => s.id === sticky.systemId) ? sticky.systemId : null) ??
+        systems[0]?.id ??
+        '')
   const selected = systems.find((s) => s.id === systemId)
-  const caliber = systemCaliber(selected, partsById)
+  const wearPart = wearPartId ? partsById.get(wearPartId) : undefined
+  const caliber = systemId
+    ? systemCaliber(selected, partsById)
+    : wearItemCaliber(wearPart, partsById)
   const ammoChoice = resolveAmmoChoice({
     ammo,
     caliber,
@@ -120,6 +151,7 @@ function blankForm(
 
   return {
     systemId,
+    wearPartId,
     ammoChoice,
     cartridge: caliber ?? '',
     date: todayIsoDate(),
@@ -136,6 +168,7 @@ function blankForm(
 function fromLog(log: ShootingLogInfo): FormState {
   return {
     systemId: log.systemId ?? '',
+    wearPartId: log.systemId ? '' : (log.barrelId ?? ''),
     ammoChoice: log.ammoId ?? MANUAL_AMMO,
     cartridge: log.cartridge ?? '',
     date: log.date.slice(0, 10),
@@ -164,10 +197,13 @@ export function LogSessionModal({
   loads = [],
   initial,
   defaultSystemId = null,
+  defaultWearPartId = null,
+  preferWearItems = false,
   onClose,
   onSave,
   onAmmoChanged,
-  onNavigateBuilds
+  onNavigateBuilds,
+  onNavigateInventory
 }: LogSessionModalProps): React.JSX.Element {
   const editing = Boolean(initial)
   const partsById = useMemo(() => {
@@ -175,6 +211,11 @@ export function LogSessionModal({
     for (const part of parts) map.set(part.id, part)
     return map
   }, [parts])
+
+  const wearItems = useMemo(
+    () => parts.filter((part) => isWearPartType(part.type) && part.status !== 'Sold'),
+    [parts]
+  )
 
   const [createdAmmo, setCreatedAmmo] = useState<AmmoInventoryInfo[]>([])
   const ammo = useMemo(() => {
@@ -187,7 +228,15 @@ export function LogSessionModal({
   const [form, setForm] = useState<FormState>(() =>
     initial
       ? fromLog(initial)
-      : blankForm(systems, partsById, ammoProp, logs, defaultSystemId)
+      : blankForm(
+          systems,
+          partsById,
+          ammoProp,
+          logs,
+          defaultSystemId,
+          defaultWearPartId,
+          preferWearItems || Boolean(defaultWearPartId)
+        )
   )
   const [ammoTouched, setAmmoTouched] = useState(() => Boolean(initial))
   const [error, setError] = useState<string | null>(null)
@@ -197,7 +246,11 @@ export function LogSessionModal({
   const [creatingAmmo, setCreatingAmmo] = useState(false)
 
   const selectedSystem = systems.find((system) => system.id === form.systemId)
-  const caliber = systemCaliber(selectedSystem, partsById)
+  const selectedWearPart = wearItems.find((part) => part.id === form.wearPartId)
+  const useWearPicker = preferWearItems || Boolean(defaultWearPartId) || (!systems.length && wearItems.length > 0)
+  const caliber = form.systemId
+    ? systemCaliber(selectedSystem, partsById)
+    : wearItemCaliber(selectedWearPart, partsById)
 
   const locationSuggestions = useMemo(() => rankLocations(logs), [logs])
 
@@ -215,13 +268,19 @@ export function LogSessionModal({
       ? (ammo.find((item) => item.id === form.ammoChoice) ?? null)
       : null
 
+  const targetLabel =
+    selectedSystem?.name ??
+    (selectedWearPart
+      ? `${partTypeLabel(selectedWearPart.type)} · ${partPrimaryTitle(selectedWearPart)}`
+      : null)
+
   const confirmSummary = pendingInput
     ? formatLogConfirmSummary({
         roundsFired: pendingInput.roundsFired,
         cartridge: pendingInput.cartridge ?? caliber,
         ammo: selectedAmmo,
         location: pendingInput.location,
-        systemName: selectedSystem?.name ?? null
+        systemName: targetLabel
       })
     : null
 
@@ -264,6 +323,24 @@ export function LogSessionModal({
       const next: FormState = {
         ...prev,
         systemId,
+        wearPartId: '',
+        cartridge: nextCaliber ?? '',
+        ammoChoice: MANUAL_AMMO
+      }
+      return applySmartAmmo(next, getLogSessionDefaults().ammoId, true)
+    })
+  }
+
+  function handleWearPartChange(wearPartId: string): void {
+    const nextCaliber = wearItemCaliber(partsById.get(wearPartId), partsById)
+    setAmmoTouched(false)
+    setConfirming(false)
+    setPendingInput(null)
+    setForm((prev) => {
+      const next: FormState = {
+        ...prev,
+        wearPartId,
+        systemId: '',
         cartridge: nextCaliber ?? '',
         ammoChoice: MANUAL_AMMO
       }
@@ -288,8 +365,8 @@ export function LogSessionModal({
   function buildInput(): NewShootingLogInputInfo | null {
     setError(null)
 
-    if (!form.systemId) {
-      setError('Select a firearm system.')
+    if (!form.systemId && !form.wearPartId) {
+      setError(useWearPicker ? 'Select a wear item to log against.' : 'Select a firearm system.')
       return null
     }
 
@@ -345,7 +422,8 @@ export function LogSessionModal({
     }
 
     return {
-      systemId: form.systemId,
+      systemId: form.systemId || null,
+      wearPartId: form.systemId ? null : form.wearPartId || null,
       ammoId: isManual ? null : form.ammoChoice,
       cartridge: isManual ? cartridge : cartridge || null,
       date: form.date,
@@ -449,11 +527,22 @@ export function LogSessionModal({
         }
       >
         <form id="log-session-form" className="form-grid" onSubmit={handleSubmit}>
-          {systems.length === 0 ? (
+          {systems.length === 0 && wearItems.length === 0 ? (
             <div className="empty-state field-span">
-              <h2>No complete firearms yet</h2>
-              <p>Add your first complete build before logging a session.</p>
-              {onNavigateBuilds ? (
+              <h2>Nothing to log against yet</h2>
+              <p>Add a barrel or firearm in Inventory, or assemble a build.</p>
+              {onNavigateInventory ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    onClose()
+                    onNavigateInventory()
+                  }}
+                >
+                  Open inventory
+                </button>
+              ) : onNavigateBuilds ? (
                 <button
                   type="button"
                   className="btn-primary"
@@ -468,10 +557,10 @@ export function LogSessionModal({
             </div>
           ) : null}
 
-          {editing && initial && !initial.systemId && systems.length > 0 ? (
+          {editing && initial && !initial.systemId && systems.length > 0 && !useWearPicker ? (
             <p className="settings-note field-span" role="status">
               This session’s build was deleted. Pick a firearm system to reattach it, then save —
-              round counts will apply to that build.
+              round counts will apply to that build’s wear items.
             </p>
           ) : null}
 
@@ -479,25 +568,45 @@ export function LogSessionModal({
             <div className="confirm-summary field-span" role="status">
               <div className="confirm-summary-label">Confirm before save</div>
               <div className="confirm-summary-line">{confirmSummary}</div>
-              {selectedSystem ? <div className="muted">{selectedSystem.name}</div> : null}
+              {targetLabel ? <div className="muted">{targetLabel}</div> : null}
             </div>
           ) : null}
 
-          <TypeaheadSelect
-            label="Firearm system"
-            value={form.systemId}
-            options={systems.map((system) => ({
-              id: system.id,
-              label: `${system.name}${
-                systemCaliber(system, partsById) ? ` (${systemCaliber(system, partsById)})` : ''
-              }`,
-              keywords: system.id
-            }))}
-            onChange={handleSystemChange}
-            required
-            disabled={systems.length === 0 || confirming}
-            placeholder="Type system name…"
-          />
+          {useWearPicker ? (
+            <TypeaheadSelect
+              label="Wear item"
+              value={form.wearPartId}
+              options={wearItems.map((part) => ({
+                id: part.id,
+                label: `${partTypeLabel(part.type)} · ${partPrimaryTitle(part)}${
+                  part.caliber ? ` (${part.caliber})` : ''
+                }`,
+                keywords: [part.manufacturer, part.model, part.name, part.caliber, part.id]
+                  .filter(Boolean)
+                  .join(' ')
+              }))}
+              onChange={handleWearPartChange}
+              required
+              disabled={wearItems.length === 0 || confirming}
+              placeholder="Type barrel or firearm…"
+            />
+          ) : (
+            <TypeaheadSelect
+              label="Firearm system"
+              value={form.systemId}
+              options={systems.map((system) => ({
+                id: system.id,
+                label: `${system.name}${
+                  systemCaliber(system, partsById) ? ` (${systemCaliber(system, partsById)})` : ''
+                }`,
+                keywords: system.id
+              }))}
+              onChange={handleSystemChange}
+              required
+              disabled={systems.length === 0 || confirming}
+              placeholder="Type system name…"
+            />
+          )}
 
           <TypeaheadSelect
             label="Ammunition"
@@ -513,7 +622,7 @@ export function LogSessionModal({
               }))
             ]}
             onChange={handleAmmoChange}
-            disabled={!form.systemId || confirming}
+            disabled={(!form.systemId && !form.wearPartId) || confirming}
             placeholder="Type lot name or id…"
             createLabel="+ New ammo lot"
             onCreate={() => setCreatingAmmo(true)}

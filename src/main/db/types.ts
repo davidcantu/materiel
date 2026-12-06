@@ -32,6 +32,9 @@ export type BackupLogType = 'Full' | 'User'
 export type BackupLogStatus = 'Success' | 'Failed'
 export type CompetitionSeries = 'PRS' | 'NRL' | 'NRL22' | 'ELR' | 'Other'
 
+export type AppMode = 'simple' | 'advanced'
+export type WearTarget = 'self' | 'barrel'
+
 export type Profile = {
   id: string
   /** Local identity (first-run); empty until the user sets one. */
@@ -48,6 +51,7 @@ export type Profile = {
   trackAmmo: boolean
   trackLoads: boolean
   trackedPlatforms: Platform[]
+  appMode: AppMode
   onboardingComplete: boolean
   aarPromptOnPractice: boolean
   unlockPinSet: boolean
@@ -76,6 +80,8 @@ export type Part = {
   muzzleType: MuzzleType | null
   notes: string | null
   soldToNote: string | null
+  wearTarget: WearTarget
+  linkedBarrelId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -210,7 +216,16 @@ export type DatabaseHealth = {
 
 export type NewShootingLogInput = {
   id?: string
-  systemId: string
+  /**
+   * Build to attach the session to. Optional when logging a standalone wear item
+   * (e.g. spare barrel) via wearPartId.
+   */
+  systemId?: string | null
+  /**
+   * Wear item that receives round deltas when systemId is omitted, or to override
+   * barrel targeting for spare-barrel sessions.
+   */
+  wearPartId?: string | null
   ammoId?: string | null
   cartridge?: string | null
   date: string
