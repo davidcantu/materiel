@@ -1364,7 +1364,8 @@ export function SettingsPage({
           <p className="muted settings-note">
             Optional passphrase required each time Materiel launches. The database encryption key is
             wrapped with your passphrase (scrypt + AES-GCM). If you forget it, this copy of the
-            database cannot be opened — keep a backup you trust.
+            database cannot be opened — keep a backup you trust. This is not the backup recovery
+            passphrase (see Backup &amp; restore below).
           </p>
           {!unlockEnabled ? (
             <div className="form-grid">
@@ -1550,7 +1551,7 @@ export function SettingsPage({
             </div>
           ) : null}
 
-          <h3 className="settings-subhead">Recovery passphrase</h3>
+          <h3 className="settings-subhead">Backup recovery passphrase</h3>
           <p className="muted settings-note">
             Your backups are encrypted with a key kept in this computer&rsquo;s secure storage, so
             on their own they only restore here. Set a recovery passphrase to make them restorable
@@ -1573,7 +1574,9 @@ export function SettingsPage({
           <div className="form-grid">
             <label className="field">
               <span className="field-label">
-                {recoveryStatus?.enabled ? 'New recovery passphrase' : 'Recovery passphrase'}
+                {recoveryStatus?.enabled
+                  ? 'New backup recovery passphrase'
+                  : 'Backup recovery passphrase'}
               </span>
               <input
                 type="password"
@@ -1604,8 +1607,8 @@ export function SettingsPage({
                 {recoveryBusy
                   ? 'Working…'
                   : recoveryStatus?.enabled
-                    ? 'Change recovery passphrase'
-                    : 'Set recovery passphrase'}
+                    ? 'Change backup recovery passphrase'
+                    : 'Set backup recovery passphrase'}
               </button>
               {recoveryStatus?.enabled ? (
                 <button

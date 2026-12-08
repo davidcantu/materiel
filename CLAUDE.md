@@ -69,7 +69,7 @@ To run a single test file: `npx tsx --test src/main/db/__tests__/parts.test.ts`.
 
 ## Known gaps and risks (check before touching these areas)
 
-- **Backup cannot be restored on a new machine.** Cloud backup uploads only the encrypted `.db`. The key stays in the OS keychain or in `materiel.unlock.json` and is never backed up.
+- **Cross-computer restore needs the backup recovery passphrase** (`backup/recovery.ts`, `docs/backup.md`). Backups made before it was set only restore on the install that made them.
 - **AAR attachments are unencrypted.** They are plain files under `userData/aar-attachments` and are uploaded as a plain `.tar`.
 - **Backup has no Settings UI.** There's no provider or interval picker, and production OAuth client IDs aren't configured, so Drive and OneDrive backups fail in release builds.
 - **AI vision is a stub.**

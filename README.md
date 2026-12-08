@@ -135,7 +135,6 @@ Env templates: `.env.development`, `.env.test`, `.env.production`, and `.env.exa
 ## Follow-ups
 
 - Settings UI for backup provider / interval
-- Restore-from-cloud UX
 - Optional Apple Developer ID / notarization and Windows Authenticode signing (fewer Gatekeeper / SmartScreen prompts)
 
 ## License

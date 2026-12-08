@@ -7,7 +7,7 @@
  * restoreWithRecoveryPassphrase() finishes it (or cancelPendingRecoveryRestore()).
  */
 
-import { app, dialog, safeStorage } from 'electron'
+import { app, BrowserWindow, dialog, safeStorage } from 'electron'
 import {
   copyFileSync,
   existsSync,
@@ -19,7 +19,7 @@ import {
 } from 'fs'
 import { basename, dirname, join } from 'path'
 import type { BackupRestoreResult } from '../../shared/backup'
-import { closeDatabase, getDatabase, getDatabasePath } from '../db'
+import { closeDatabase, getDatabase, getDatabasePath, initDatabase } from '../db'
 import { getDefaultKeyFilePath, persistDatabaseKey } from '../db/key'
 import { isUnlockRequired } from '../db/unlock'
 import { getBackupProvider, resolveProviderId } from './providers'
@@ -195,6 +195,18 @@ async function startRestore(
 
 function relaunchSoon(): void {
   setTimeout(() => {
+    if (!app.isPackaged) {
+      // Under `npm run dev`, app.relaunch() would start Electron without the electron-vite
+      // dev server (stale UI, stray process). Reopen the restored database in place and
+      // reload the windows instead. Installed builds always do a full relaunch.
+      try {
+        initDatabase()
+      } catch (error) {
+        console.error('[restore] dev: could not reopen the restored database', error)
+      }
+      for (const window of BrowserWindow.getAllWindows()) window.reload()
+      return
+    }
     app.relaunch()
     app.exit(0)
   }, 250)
