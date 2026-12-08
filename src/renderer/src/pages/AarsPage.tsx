@@ -54,11 +54,13 @@ export function AarsPage({
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
     void load()
   }, [load])
 
   useEffect(() => {
     if (initialAarId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot prop and notifies the parent
       setEditingId(initialAarId)
       onConsumedInitial?.()
     }

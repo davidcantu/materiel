@@ -76,11 +76,10 @@ export function BuildsPage({
     [trackedPlatforms]
   )
 
-  useEffect(() => {
-    if (platformFilter !== 'All' && !availablePlatforms.includes(platformFilter)) {
-      setPlatformFilter('All')
-    }
-  }, [availablePlatforms, platformFilter])
+  // Reset a platform filter that is no longer tracked (adjusted during render, not in an effect).
+  if (platformFilter !== 'All' && !availablePlatforms.includes(platformFilter)) {
+    setPlatformFilter('All')
+  }
 
   const partsById = useMemo(() => {
     const map = new Map<string, PartInfo>()

@@ -176,14 +176,14 @@ export function InventoryPage({
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
     void load()
   }, [load])
 
-  useEffect(() => {
-    if (typeFilter !== 'All' && !categoryOptions.includes(typeFilter)) {
-      setTypeFilter('All')
-    }
-  }, [categoryOptions, typeFilter])
+  // Reset a type filter that is no longer offered (adjusted during render, not in an effect).
+  if (typeFilter !== 'All' && !categoryOptions.includes(typeFilter)) {
+    setTypeFilter('All')
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()

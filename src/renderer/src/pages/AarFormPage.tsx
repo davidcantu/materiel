@@ -65,6 +65,7 @@ export function AarFormPage({ aarId, onBack }: AarFormPageProps): React.JSX.Elem
   }, [aarId])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
     void load().catch((err) =>
       setError(err instanceof Error ? err.message : 'Failed to load AAR')
     )

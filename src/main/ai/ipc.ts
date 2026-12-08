@@ -55,6 +55,7 @@ export function registerAiIpc(): void {
     try {
       return saveAiKey(input)
     } catch (error) {
+      // eslint-disable-next-line preserve-caught-error -- redacted on purpose; raw cause may contain the API key
       throw new Error(mapUnknownError(error, input?.apiKey))
     }
   })
