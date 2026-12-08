@@ -224,10 +224,9 @@ export function AmmoPage({
     }
   }, [])
 
-  useEffect(() => {
-    if (subTab === 'inventory' && !trackAmmo && trackLoads) setSubTab('loads')
-    if (subTab === 'loads' && !trackLoads && trackAmmo) setSubTab('inventory')
-  }, [subTab, trackAmmo, trackLoads])
+  // Switch away from a sub-tab the user has turned off (adjusted during render, not in an effect).
+  if (subTab === 'inventory' && !trackAmmo && trackLoads) setSubTab('loads')
+  if (subTab === 'loads' && !trackLoads && trackAmmo) setSubTab('inventory')
 
   function openCreateAmmo(): void {
     setEditingAmmo(null)

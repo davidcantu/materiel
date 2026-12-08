@@ -74,7 +74,7 @@ function normalizePart(raw: MaterielImportPart, warnings: string[]): MaterielImp
   }
 
   let name = optionalString(raw.name)
-  let caliber = optionalString(raw.caliber)
+  const caliber = optionalString(raw.caliber)
   let gunsmith = optionalString(raw.gunsmith)
   const model = optionalString(raw.model)
 
@@ -181,7 +181,7 @@ export function importMaterielDocument(
         summary.partsCreated += 1
       }
 
-      let builds: MaterielImportBuild[] = Array.isArray(doc.builds) ? [...doc.builds] : []
+      const builds: MaterielImportBuild[] = Array.isArray(doc.builds) ? [...doc.builds] : []
 
       if (builds.length === 0 && autoPair) {
         const actions = doc.parts.filter((p) => p.type === 'Action').map((p) => p.id)

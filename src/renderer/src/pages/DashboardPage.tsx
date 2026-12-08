@@ -224,6 +224,7 @@ export function DashboardPage({
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
     void load()
   }, [load])
 
