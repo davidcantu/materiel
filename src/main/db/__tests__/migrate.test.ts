@@ -22,7 +22,7 @@ function tempDbPath(): string {
   return join(dir, 'test.db')
 }
 
-function openRaw(path: string) {
+function openRaw(path: string): ReturnType<typeof openEncryptedConnection> {
   const resolved = resolveDatabaseKey({
     dbPath: path,
     key: 'test-key-materiel-0001',

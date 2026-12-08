@@ -3,9 +3,9 @@
  */
 
 const KEY_LIKE =
-  /\b(sk-[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9_-]{8,}|Bearer\s+[A-Za-z0-9._\-]+)\b/gi
+  /\b(sk-[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9_-]{8,}|Bearer\s+[A-Za-z0-9._-]+)\b/gi
 
-const LONG_TOKEN = /\b[A-Za-z0-9_\-]{32,}\b/g
+const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/g
 
 /** Mask all but the last `keep` characters of a secret string. */
 export function maskSecret(value: string, keep = 4): string {
@@ -34,7 +34,7 @@ export function redactSecrets(message: string, knownKey?: string | null): string
   out = out.replace(KEY_LIKE, (match) => maskSecret(match.replace(/^Bearer\s+/i, '')))
   // Conservative: long opaque tokens that look like keys
   out = out.replace(LONG_TOKEN, (match) => {
-    if (/^[0-9a-f]{32,}$/i.test(match) || /^[A-Za-z0-9_\-]{40,}$/.test(match)) {
+    if (/^[0-9a-f]{32,}$/i.test(match) || /^[A-Za-z0-9_-]{40,}$/.test(match)) {
       return maskSecret(match)
     }
     return match

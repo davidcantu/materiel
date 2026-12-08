@@ -15,7 +15,7 @@ npm test             # node:test via tsx; main-process + shared tests only
 npm run build:mac    # production build → dist/*.dmg (build:win / build:linux on matching OS)
 ```
 
-Run `npm run typecheck && npm run lint && npm test` before calling a change done. CI does **not** run these on PRs. The only workflow (`.github/workflows/release.yml`) builds installers when a `v*` tag is pushed.
+Run `npm run typecheck && npm run lint && npm test` before calling a change done. CI (`.github/workflows/ci.yml`) runs the same three on every PR and push to `main`. `.github/workflows/release.yml` builds installers when a `v*` tag is pushed.
 
 To run a single test file: `npx tsx --test src/main/db/__tests__/parts.test.ts`.
 
