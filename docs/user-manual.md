@@ -175,9 +175,11 @@ Your database is **encrypted SQLite on this computer**. That is the primary data
 
 - Encrypted local DB (AES-256) with the key held via the OS credential store.
 - On schema upgrades, Materiel can keep a local DB+key copy beside app data if migration needs recovery.
-- Cloud backup **plumbing** (scheduler / Google Drive / OneDrive) exists for developers and future UI — there is **no Settings panel** yet to connect a cloud provider or restore from the cloud.
+- **Settings → Backup & restore** can back up now, restore from a file, or restore the latest cloud backup. A restore checks the file first and keeps a safety copy of your current data.
+- **Backup recovery passphrase** (same panel): backups are encrypted with a key kept on this computer, so on their own they only restore here. Set a recovery passphrase (12+ characters) and each backup also carries a recovery file, so you can restore on a new computer by entering the passphrase. Write it down somewhere safe — it cannot be reset. It is separate from the **App unlock** passphrase.
+- Choosing a cloud provider and backup interval in Settings is still to come; release builds need provider setup described in [backup.md](./backup.md).
 
-Until restore UX ships, treat this install’s local data as the source of truth. Prefer not deleting the app data folder if you reinstall. See developer notes in [backup.md](./backup.md) if you are configuring providers yourself.
+Treat this install’s local data as the source of truth, and prefer not deleting the app data folder if you reinstall.
 
 ---
 

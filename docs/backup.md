@@ -83,6 +83,9 @@ Put client IDs in the env file for that mode or inject via CI. **Do not commit o
 | `listBackupLogs` | Recent `BackupLog` rows |
 | `getBackupStatus` | Provider + auth + settings |
 | `authenticateBackup` / `disconnectBackup` | OAuth connect / clear tokens |
+| `restoreBackupFromFile` / `restoreBackupFromCloud` | Restore; may return `needsRecoveryPassphrase` |
+| `restoreBackupWithRecovery` / `cancelRecoveryRestore` | Finish or discard a staged cross-install restore |
+| `getRecoveryStatus` / `setRecoveryPassphrase` / `removeRecoveryPassphrase` | Backup recovery passphrase |
 
 No full Settings UI in this PR — shell still shows the active provider name.
 
@@ -95,4 +98,15 @@ No full Settings UI in this PR — shell still shows the active provider name.
 
 Before anything changes, both flows copy the chosen file aside and check it (`backup/validate-restore.ts`): it must open with this install's database key, contain Materiel's schema, and not come from a newer Materiel version. If any check fails the restore stops with an explanation and the live database is untouched. Otherwise they write a safety copy under `{userData}/restore-safety/`, replace the live file in one rename, and relaunch the app. AI API keys are not part of the DB backup package.
 
-Because the key stays in this computer's keychain, a backup can currently only be restored on the install that made it.
+### Restoring on another computer (recovery passphrase)
+
+The database key stays in this computer's secure storage, so on its own a backup only restores on the install that made it. **Settings → Backup & restore → Backup recovery passphrase** fixes that:
+
+- Setting it (min 12 characters) wraps the current database key with **scrypt (N=2^17, r=8, p=1) → AES-256-GCM** into `{userData}/backup-recovery.json` (`src/main/backup/recovery.ts`). The file holds no plaintext key; a 16-hex-char SHA-256 prefix of the key detects stale files.
+- Each backup then also uploads `<backup>.recovery.json` beside `<backup>.db`. The cloud provider never sees the key itself; anyone with the backup **and** the passphrase can open it.
+- When a restore candidate does not open with this install's key (`RestoreKeyMismatchError`), Materiel looks for its recovery file: beside a local file (or asks you to pick it), or the matching `.recovery.json` for the latest cloud `.db`. The restore is staged and the UI asks for the passphrase. A wrong passphrase keeps it staged; Cancel discards it.
+- With the right passphrase, the backup is validated with the recovered key, the old database **and its key** are copied to `restore-safety/`, the recovered key replaces this install's stored key (`persistDatabaseKey`), and the database is swapped in. The recovery file is kept so future backups stay restorable with the same passphrase.
+- Refused while the **app unlock passphrase** is on (its wrapped key would no longer match); turn it off, restore, then turn it back on.
+- Removing the passphrase stops new uploads; recovery files already uploaded stay with their backups.
+
+Under `npm run dev`, a restore reopens the database in place and reloads the window instead of `app.relaunch()` (which would start Electron without the dev server).

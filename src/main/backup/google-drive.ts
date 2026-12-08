@@ -19,6 +19,7 @@ import {
   saveOAuthTokens,
   type StoredOAuthTokens
 } from './tokens'
+import { isBackupDbName } from './providers-shared'
 import type { BackupProvider, BackupUploadResult } from './types'
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
@@ -204,7 +205,7 @@ export const googleDriveBackupProvider: BackupProvider = {
     }
   },
 
-  async downloadLatestBackup(destPath: string) {
+  async downloadLatestBackup(destPath: string, match = isBackupDbName) {
     if (!this.isConfigured()) {
       throw new Error(
         'Google Drive OAuth is not configured. Set MAIN_VITE_GOOGLE_CLIENT_ID (see docs/backup.md).'
@@ -216,16 +217,17 @@ export const googleDriveBackupProvider: BackupProvider = {
       `'${folderId}' in parents and trashed=false and name contains 'materiel-backup-'`
     )
     const listRes = await fetch(
-      `${DRIVE_FILES}?q=${q}&orderBy=createdTime desc&pageSize=1&fields=files(id,name)`,
+      `${DRIVE_FILES}?q=${q}&orderBy=createdTime desc&pageSize=100&fields=files(id,name)`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     )
     if (!listRes.ok) {
       throw new Error(`Drive list failed (${listRes.status})`)
     }
     const list = (await listRes.json()) as { files?: Array<{ id: string; name: string }> }
-    const file = list.files?.[0]
+    // Newest first; skip sidecars (attachments .tar, recovery .json) unless asked for.
+    const file = (list.files ?? []).find((f) => match(f.name))
     if (!file) {
-      throw new Error('No Google Drive backups found')
+      throw new Error('No matching Google Drive backup found')
     }
 
     const dl = await fetch(`${DRIVE_FILES}/${file.id}?alt=media`, {
@@ -237,5 +239,6 @@ export const googleDriveBackupProvider: BackupProvider = {
     const nodeStream = Readable.fromWeb(dl.body as import('stream/web').ReadableStream)
     await pipeline(nodeStream, createWriteStream(destPath))
     console.info(`[backup:google-drive] downloaded ${file.name} → ${destPath}`)
+    return file.name
   }
 }

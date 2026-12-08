@@ -1095,6 +1095,14 @@ html[data-theme='dark'] .brand-logo-dark {
   color: var(--brand-neutral);
 }
 
+.settings-panel .settings-subhead {
+  margin: 1.25rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-neutral);
+}
+
 .milestone-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));

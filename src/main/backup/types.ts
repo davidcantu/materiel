@@ -17,7 +17,11 @@ export type BackupProvider = {
   authenticate(): Promise<void>
   disconnect(): Promise<void>
   uploadEncryptedBackup(localPath: string, fileName: string): Promise<BackupUploadResult>
-  downloadLatestBackup(destPath: string): Promise<void>
+  /**
+   * Download the newest backup file whose name matches `match` (default: names ending
+   * in `.db`) to `destPath`. Returns the remote file name.
+   */
+  downloadLatestBackup(destPath: string, match?: (name: string) => boolean): Promise<string>
 }
 
 export type BackupRunResult = {

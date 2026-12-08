@@ -58,4 +58,28 @@ export type BackupSettingsPatchInfo = {
 
 export type BackupRestoreResult =
   | { ok: true; source: 'file' | 'cloud'; relaunching: true }
-  | { ok: false; error: string }
+  | {
+      ok: false
+      error: string
+      /**
+       * The backup came from another computer or install. A restore is staged in the
+       * main process; finish it with restoreBackupWithRecovery(passphrase) or cancel it.
+       */
+      needsRecoveryPassphrase?: true
+    }
+
+/** Minimum length for the backup recovery passphrase (stored, wrapped, in the cloud). */
+export const RECOVERY_MIN_LENGTH = 12
+
+export type RecoveryStatusInfo = {
+  /** A recovery passphrase is set; new backups upload a recovery file. */
+  enabled: boolean
+  /** When the passphrase was set or last changed (ISO). */
+  updatedAt: string | null
+  minLength: number
+}
+
+export type RecoverySetInput = {
+  passphrase: string
+  confirm: string
+}

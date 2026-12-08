@@ -5,9 +5,28 @@ import {
   updateBackupSettings,
   type BackupSettingsPatch
 } from '../db/backup'
-import type { BackupRestoreResult } from '../../shared/backup'
+import {
+  RECOVERY_MIN_LENGTH,
+  type BackupRestoreResult,
+  type RecoverySetInput,
+  type RecoveryStatusInfo
+} from '../../shared/backup'
+import { requireDatabase } from '../db'
 import { getBackupProvider, resolveProviderId } from './providers'
-import { restoreFromCloudLatest, restoreFromLocalFile } from './restore'
+import {
+  createRecoveryFile,
+  readLocalRecoveryFile,
+  recoveryMatchesKey,
+  removeLocalRecoveryFile,
+  writeLocalRecoveryFile
+} from './recovery'
+import { localRecoveryPath } from './recovery-local'
+import {
+  cancelPendingRecoveryRestore,
+  restoreFromCloudLatest,
+  restoreFromLocalFile,
+  restoreWithRecoveryPassphrase
+} from './restore'
 import {
   getActiveBackupProvider,
   setActiveBackupProvider,
@@ -32,6 +51,17 @@ async function buildStatus(): Promise<BackupStatus> {
       nextBackupTime: settings.nextBackupTime,
       updatedAt: settings.updatedAt
     }
+  }
+}
+
+function recoveryStatus(): RecoveryStatusInfo {
+  const file = readLocalRecoveryFile(localRecoveryPath())
+  const key = requireDatabase().keyMaterial
+  const enabled = Boolean(file && recoveryMatchesKey(file, key))
+  return {
+    enabled,
+    updatedAt: enabled ? (file?.createdAt ?? null) : null,
+    minLength: RECOVERY_MIN_LENGTH
   }
 }
 
@@ -79,5 +109,32 @@ export function registerBackupIpc(): void {
 
   ipcMain.handle('backup:restore-from-cloud', async (): Promise<BackupRestoreResult> => {
     return restoreFromCloudLatest()
+  })
+
+  ipcMain.handle(
+    'backup:restore-with-recovery',
+    async (_event, passphrase: string): Promise<BackupRestoreResult> =>
+      restoreWithRecoveryPassphrase(typeof passphrase === 'string' ? passphrase : '')
+  )
+  ipcMain.handle('backup:cancel-recovery-restore', () => {
+    cancelPendingRecoveryRestore()
+  })
+
+  ipcMain.handle('backup:get-recovery-status', (): RecoveryStatusInfo => recoveryStatus())
+  ipcMain.handle(
+    'backup:set-recovery',
+    async (_event, input: RecoverySetInput): Promise<RecoveryStatusInfo> => {
+      const file = await createRecoveryFile(
+        requireDatabase().keyMaterial,
+        input?.passphrase ?? '',
+        input?.confirm ?? ''
+      )
+      writeLocalRecoveryFile(localRecoveryPath(), file)
+      return recoveryStatus()
+    }
+  )
+  ipcMain.handle('backup:remove-recovery', (): RecoveryStatusInfo => {
+    removeLocalRecoveryFile(localRecoveryPath())
+    return recoveryStatus()
   })
 }

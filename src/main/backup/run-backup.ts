@@ -4,7 +4,15 @@
  */
 
 import { execFileSync } from 'child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'fs'
 import { join } from 'path'
 import { app } from 'electron'
 import {
@@ -16,12 +24,48 @@ import {
   updateBackupSettings
 } from '../db/backup'
 import { getDatabase, getDatabasePath, requireDatabase } from '../db'
+import {
+  readLocalRecoveryFile,
+  recoveryMatchesKey,
+  recoverySidecarName,
+  serializeRecoveryFile
+} from './recovery'
+import { localRecoveryPath } from './recovery-local'
 import type { BackupProvider, BackupRunResult, BackupTrigger } from './types'
 
 function stagingDir(): string {
   const dir = join(app.getPath('temp'), 'materiel-backup-staging')
   mkdirSync(dir, { recursive: true })
   return dir
+}
+
+/**
+ * Upload `<backup>.recovery.json` beside the snapshot when a recovery passphrase is set,
+ * so the backup can be opened on another computer. Never fails the backup itself.
+ */
+async function uploadRecoverySidecar(
+  provider: BackupProvider,
+  backupFileName: string
+): Promise<boolean> {
+  const recovery = readLocalRecoveryFile(localRecoveryPath())
+  if (!recovery) return false
+  const key = getDatabase()?.keyMaterial
+  if (!key || !recoveryMatchesKey(recovery, key)) {
+    console.warn('[backup] recovery file does not match the current database key; not uploaded')
+    return false
+  }
+  const name = recoverySidecarName(backupFileName)
+  const path = join(stagingDir(), name)
+  try {
+    writeFileSync(path, serializeRecoveryFile(recovery), { mode: 0o600 })
+    await provider.uploadEncryptedBackup(path, name)
+    return true
+  } catch (error) {
+    console.warn('[backup] failed to upload recovery file (DB backup still succeeded)', error)
+    return false
+  } finally {
+    rmSync(path, { force: true })
+  }
 }
 
 function aarAttachmentsDir(): string {
@@ -96,6 +140,7 @@ export async function runBackupOnce(
     }
 
     const upload = await provider.uploadEncryptedBackup(stagingPath, fileName)
+    const recoveryUploaded = await uploadRecoverySidecar(provider, fileName)
 
     let attachmentsBytes = 0
     const attachmentsPack = packageAarAttachments(fileName)
@@ -129,7 +174,10 @@ export async function runBackupOnce(
       timestamp: now,
       type: 'Full',
       status: 'Success',
-      fileName: attachmentsBytes > 0 ? `${fileName} (+aar-attachments)` : fileName,
+      fileName:
+        fileName +
+        (attachmentsBytes > 0 ? ' (+aar-attachments)' : '') +
+        (recoveryUploaded ? ' (+recovery)' : ''),
       fileSize,
       recordCount,
       localPath: upload.remotePath ?? stagingPath
