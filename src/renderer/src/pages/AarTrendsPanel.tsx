@@ -47,6 +47,7 @@ export function AarTrendsPanel({ onAnalyze }: AarTrendsPanelProps): React.JSX.El
   }, [matchLevel, fromDate, toDate])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
     void load()
   }, [load])
 

@@ -385,7 +385,7 @@ export function upsertPpews(db: Database.Database, aarId: string, patches: Ppews
       if (!Number.isInteger(points) || points < 0) {
         throw new Error('PPEWS points dropped must be an integer ≥ 0')
       }
-      let rating =
+      const rating =
         patch.rating !== undefined ? patch.rating : (current?.rating ?? null)
       if (rating != null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
         throw new Error('PPEWS rating must be 1–5 or empty')

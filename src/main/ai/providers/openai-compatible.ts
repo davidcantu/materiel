@@ -92,6 +92,7 @@ export function createOpenAiCompatibleProvider(
     try {
       res = await request('/models', { method: 'GET' })
     } catch (error) {
+      // eslint-disable-next-line preserve-caught-error -- redacted on purpose; raw cause may contain the API key
       throw new Error(mapUnknownError(error, apiKey))
     }
 
@@ -182,6 +183,7 @@ export function createOpenAiCompatibleProvider(
       )
     } catch (error) {
       if (error instanceof Error && /abort/i.test(error.name + error.message)) {
+        // eslint-disable-next-line preserve-caught-error -- redacted on purpose; raw cause may contain the API key
         throw new Error(
           mapUnknownError(
             new Error(
@@ -193,6 +195,7 @@ export function createOpenAiCompatibleProvider(
           )
         )
       }
+      // eslint-disable-next-line preserve-caught-error -- redacted on purpose; raw cause may contain the API key
       throw new Error(mapUnknownError(error, apiKey))
     }
 

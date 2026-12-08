@@ -57,6 +57,7 @@ export function createAnthropicProvider(options: ProviderFactoryOptions): LLMPro
     try {
       res = await request('/models', { method: 'GET' })
     } catch (error) {
+      // eslint-disable-next-line preserve-caught-error -- redacted on purpose; raw cause may contain the API key
       throw new Error(mapUnknownError(error, apiKey))
     }
 
@@ -129,6 +130,7 @@ export function createAnthropicProvider(options: ProviderFactoryOptions): LLMPro
         body: JSON.stringify(body)
       })
     } catch (error) {
+      // eslint-disable-next-line preserve-caught-error -- redacted on purpose; raw cause may contain the API key
       throw new Error(mapUnknownError(error, apiKey))
     }
 

@@ -148,6 +148,7 @@ export function LogsPage({
 
   useEffect(() => {
     let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
     void load().finally(() => {
       if (cancelled) return
     })
@@ -179,9 +180,13 @@ export function LogsPage({
     })
   }, [logs, search, systemFilter, sessionFilter, timeRange, systemsById, ammoById])
 
-  useEffect(() => {
+  // Show the first page again whenever a filter changes (adjusted during render, not in an effect).
+  const filterKey = JSON.stringify([search, systemFilter, sessionFilter, timeRange])
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey)
     setVisibleCount(10)
-  }, [search, systemFilter, sessionFilter, timeRange])
+  }
 
   const visibleLogs = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount])
   const hasMore = filtered.length > visibleCount
