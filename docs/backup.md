@@ -93,4 +93,6 @@ No full Settings UI in this PR — shell still shows the active provider name.
 - **Restore from file…** — pick an encrypted `.db` snapshot (or a previously downloaded backup) and replace the live database.
 - **Restore latest cloud…** — uses `downloadLatestBackup` on the active provider, then swaps the live DB.
 
-Both flows write a safety copy under `{userData}/restore-safety/`, then relaunch the app. AI API keys are not part of the DB backup package.
+Before anything changes, both flows copy the chosen file aside and check it (`backup/validate-restore.ts`): it must open with this install's database key, contain Materiel's schema, and not come from a newer Materiel version. If any check fails the restore stops with an explanation and the live database is untouched. Otherwise they write a safety copy under `{userData}/restore-safety/`, replace the live file in one rename, and relaunch the app. AI API keys are not part of the DB backup package.
+
+Because the key stays in this computer's keychain, a backup can currently only be restored on the install that made it.

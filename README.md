@@ -67,7 +67,7 @@ Open the `.dmg` under `dist/` and install. Prefer a [Release](https://github.com
 npm run dev
 ```
 
-Runs Electron with Vite HMR. Uses `.env.development` (mock cloud backup, demo seed).
+Runs Electron with Vite HMR. Uses `.env.development` (mock cloud backup, demo seed). Dev runs keep their data in a separate `materiel-dev` app-data folder, apart from an installed Materiel.
 
 ## Build gates
 

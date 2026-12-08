@@ -4,7 +4,7 @@ Encrypted SQLite via [`better-sqlite3-multiple-ciphers`](https://github.com/m4he
 
 ## Location
 
-Default file: `{userData}/materiel.db` (Electron `app.getPath('userData')`).
+Default file: `{userData}/materiel.db` (Electron `app.getPath('userData')`). Unpackaged runs (`npm run dev`, `npm start`) use a separate `…-dev` userData folder, for example `~/Library/Application Support/materiel-dev/` on macOS, so they never touch an installed app's data.
 
 ## Key / passphrase supply
 
