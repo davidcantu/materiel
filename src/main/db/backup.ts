@@ -253,7 +253,7 @@ export function getBackupLog(id: string, db?: Database.Database): BackupLogRecor
 
 export function listRecentBackupLogs(limit = 20, db?: Database.Database): BackupLogRecord[] {
   const rows = resolveDb(db)
-    .prepare(`SELECT * FROM backup_logs ORDER BY timestamp DESC LIMIT ?`)
+    .prepare(`SELECT * FROM backup_logs ORDER BY timestamp DESC, rowid DESC LIMIT ?`)
     .all(Math.max(1, Math.min(limit, 200))) as BackupLogRow[]
   return rows.map(mapLog)
 }
