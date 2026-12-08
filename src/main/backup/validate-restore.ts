@@ -11,6 +11,17 @@ export type RestoreCandidateInfo = {
   migrationVersion: number
 }
 
+/** The file did not open with the given key (another install's backup, or not SQLCipher). */
+export class RestoreKeyMismatchError extends Error {
+  constructor() {
+    super(
+      'This file cannot be opened with this computer’s Materiel key. ' +
+        'It may come from another computer or another Materiel install, or it is not a Materiel backup.'
+    )
+    this.name = 'RestoreKeyMismatchError'
+  }
+}
+
 /**
  * Open `candidatePath` read-only with `key` and confirm it is a Materiel database
  * this build can run. Throws a user-facing Error when it is not; never modifies the file.
@@ -33,10 +44,7 @@ export function validateRestoreCandidate(candidatePath: string, key: Buffer): Re
       db.key(key)
       db.prepare('SELECT count(*) FROM sqlite_master').get()
     } catch {
-      throw new Error(
-        'This file cannot be opened with this computer’s Materiel key. ' +
-          'It may come from another computer or another Materiel install, or it is not a Materiel backup.'
-      )
+      throw new RestoreKeyMismatchError()
     }
 
     const migrationVersion = getAppliedMigrationVersion(db)

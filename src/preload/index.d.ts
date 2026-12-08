@@ -5,7 +5,9 @@ import type {
   BackupRunResultInfo,
   BackupSettingsInfo,
   BackupSettingsPatchInfo,
-  BackupStatusInfo
+  BackupStatusInfo,
+  RecoverySetInput,
+  RecoveryStatusInfo
 } from '../shared/backup'
 import type {
   PartInfo,
@@ -90,6 +92,11 @@ declare global {
       disconnectBackup: () => Promise<BackupStatusInfo>
       restoreBackupFromFile: () => Promise<BackupRestoreResult>
       restoreBackupFromCloud: () => Promise<BackupRestoreResult>
+      restoreBackupWithRecovery: (passphrase: string) => Promise<BackupRestoreResult>
+      cancelRecoveryRestore: () => Promise<void>
+      getRecoveryStatus: () => Promise<RecoveryStatusInfo>
+      setRecoveryPassphrase: (input: RecoverySetInput) => Promise<RecoveryStatusInfo>
+      removeRecoveryPassphrase: () => Promise<RecoveryStatusInfo>
       getProfile: () => Promise<ProfileInfo>
       updateProfile: (patch: ProfilePatch) => Promise<ProfileInfo>
       listParts: (filter?: PartsListFilter) => Promise<PartInfo[]>

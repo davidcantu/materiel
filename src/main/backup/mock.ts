@@ -3,8 +3,9 @@
  */
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'fs'
-import { join } from 'path'
+import { basename, join } from 'path'
 import { app } from 'electron'
+import { isBackupDbName } from './providers-shared'
 import type { BackupProvider, BackupUploadResult } from './types'
 
 function mockRoot(): string {
@@ -44,10 +45,10 @@ export const mockBackupProvider: BackupProvider = {
     return { bytes, remotePath: dest }
   },
 
-  async downloadLatestBackup(destPath: string) {
+  async downloadLatestBackup(destPath: string, match = isBackupDbName) {
     const root = mockRoot()
     const files = readdirSync(root)
-      .filter((f) => f.endsWith('.db'))
+      .filter(match)
       .map((f) => {
         const full = join(root, f)
         return { full, mtime: statSync(full).mtimeMs }
@@ -59,5 +60,6 @@ export const mockBackupProvider: BackupProvider = {
     }
     copyFileSync(files[0].full, destPath)
     console.info(`[backup:mock] downloaded ${files[0].full} → ${destPath}`)
+    return basename(files[0].full)
   }
 }

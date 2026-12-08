@@ -19,6 +19,7 @@ import {
   saveOAuthTokens,
   type StoredOAuthTokens
 } from './tokens'
+import { isBackupDbName } from './providers-shared'
 import type { BackupProvider, BackupUploadResult } from './types'
 
 const AUTHORIZE_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize'
@@ -182,7 +183,7 @@ export const oneDriveBackupProvider: BackupProvider = {
     }
   },
 
-  async downloadLatestBackup(destPath: string) {
+  async downloadLatestBackup(destPath: string, match = isBackupDbName) {
     if (!this.isConfigured()) {
       throw new Error(
         'OneDrive OAuth is not configured. Set MAIN_VITE_ONEDRIVE_CLIENT_ID (see docs/backup.md).'
@@ -191,7 +192,7 @@ export const oneDriveBackupProvider: BackupProvider = {
     const accessToken = await getValidAccessToken()
     const folder = encodeURIComponent(APP_FOLDER)
     const listRes = await fetch(
-      `${GRAPH}/me/drive/root:/${folder}:/children?$orderby=lastModifiedDateTime desc&$top=20`,
+      `${GRAPH}/me/drive/root:/${folder}:/children?$orderby=lastModifiedDateTime desc&$top=100`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     )
     if (!listRes.ok) {
@@ -200,9 +201,9 @@ export const oneDriveBackupProvider: BackupProvider = {
     const list = (await listRes.json()) as {
       value?: Array<{ id: string; name: string; '@microsoft.graph.downloadUrl'?: string }>
     }
-    const file = (list.value ?? []).find((f) => f.name.endsWith('.db'))
+    const file = (list.value ?? []).find((f) => match(f.name))
     if (!file) {
-      throw new Error('No OneDrive backups found')
+      throw new Error('No matching OneDrive backup found')
     }
 
     const downloadUrl =
@@ -218,5 +219,6 @@ export const oneDriveBackupProvider: BackupProvider = {
     const nodeStream = Readable.fromWeb(dl.body as import('stream/web').ReadableStream)
     await pipeline(nodeStream, createWriteStream(destPath))
     console.info(`[backup:onedrive] downloaded ${file.name} → ${destPath}`)
+    return file.name
   }
 }

@@ -12,7 +12,7 @@
  */
 
 import { createHash, randomBytes } from 'crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs'
 import { dirname } from 'path'
 import { isProductionAppEnv } from '../env'
 
@@ -162,6 +162,43 @@ export function resolveDatabaseKey(options: ResolveKeyOptions): ResolvedKey {
     '(development only)'
   )
   return { key, source: 'dev-file' }
+}
+
+/**
+ * Replace this install's stored database key (used when restoring a backup that was
+ * encrypted with another install's key). Same storage rules as resolveDatabaseKey:
+ * safeStorage when available; plaintext `.dev` file only outside production.
+ * Writes to a temp file and renames, so the old key file is never half-written.
+ */
+export function persistDatabaseKey(options: {
+  dbPath: string
+  key: Buffer
+  safeStorage: SafeStorageLike | null
+  keyFilePath?: string
+}): void {
+  if (!Buffer.isBuffer(options.key) || options.key.length < 16) {
+    throw new Error('Database key must be at least 16 bytes')
+  }
+  const keyFilePath = options.keyFilePath ?? getDefaultKeyFilePath(options.dbPath)
+  const devKeyPath = `${keyFilePath}.dev`
+  mkdirSync(dirname(keyFilePath), { recursive: true })
+
+  if (options.safeStorage?.isEncryptionAvailable()) {
+    const tmp = `${keyFilePath}.tmp`
+    writeFileSync(tmp, options.safeStorage.encryptString(options.key.toString('hex')), {
+      mode: 0o600
+    })
+    renameSync(tmp, keyFilePath)
+    if (existsSync(devKeyPath)) unlinkSync(devKeyPath)
+    return
+  }
+  if (isProductionAppEnv()) {
+    throw new Error('Cannot store the database key: OS secure storage is unavailable.')
+  }
+  const tmp = `${devKeyPath}.tmp`
+  writeFileSync(tmp, options.key.toString('hex'), { mode: 0o600 })
+  renameSync(tmp, devKeyPath)
+  if (existsSync(keyFilePath)) unlinkSync(keyFilePath)
 }
 
 /** Fingerprint for diagnostics (never log the raw key). */

@@ -6,7 +6,9 @@ import type {
   BackupRunResultInfo,
   BackupSettingsInfo,
   BackupSettingsPatchInfo,
-  BackupStatusInfo
+  BackupStatusInfo,
+  RecoverySetInput,
+  RecoveryStatusInfo
 } from '../shared/backup'
 import type {
   PartInfo,
@@ -93,6 +95,15 @@ const api = {
     ipcRenderer.invoke('backup:restore-from-file'),
   restoreBackupFromCloud: (): Promise<BackupRestoreResult> =>
     ipcRenderer.invoke('backup:restore-from-cloud'),
+  restoreBackupWithRecovery: (passphrase: string): Promise<BackupRestoreResult> =>
+    ipcRenderer.invoke('backup:restore-with-recovery', passphrase),
+  cancelRecoveryRestore: (): Promise<void> => ipcRenderer.invoke('backup:cancel-recovery-restore'),
+  getRecoveryStatus: (): Promise<RecoveryStatusInfo> =>
+    ipcRenderer.invoke('backup:get-recovery-status'),
+  setRecoveryPassphrase: (input: RecoverySetInput): Promise<RecoveryStatusInfo> =>
+    ipcRenderer.invoke('backup:set-recovery', input),
+  removeRecoveryPassphrase: (): Promise<RecoveryStatusInfo> =>
+    ipcRenderer.invoke('backup:remove-recovery'),
   getProfile: (): Promise<ProfileInfo> => ipcRenderer.invoke('profile:get'),
   updateProfile: (patch: ProfilePatch) => ipcRenderer.invoke('profile:update', patch),
   listParts: (filter?: PartsListFilter): Promise<PartInfo[]> =>
@@ -117,10 +128,8 @@ const api = {
     ipcRenderer.invoke('systems:create-custom', input),
   createFactorySystem: (input: FactorySystemInputInfo): Promise<CompleteSystemInfo> =>
     ipcRenderer.invoke('systems:create-factory', input),
-  promotePartToBuild: (
-    partId: string,
-    options?: { name?: string }
-  ): Promise<CompleteSystemInfo> => ipcRenderer.invoke('systems:promote-part', partId, options),
+  promotePartToBuild: (partId: string, options?: { name?: string }): Promise<CompleteSystemInfo> =>
+    ipcRenderer.invoke('systems:promote-part', partId, options),
   updateSystem: (
     id: string,
     patch: Partial<CustomSystemInputInfo & FactorySystemInputInfo> & {
@@ -158,8 +167,7 @@ const api = {
   importPickExcelFile: (): Promise<MaterielImportResult> =>
     ipcRenderer.invoke('import:pick-excel-file'),
   exportExcel: (): Promise<MaterielExportResult> => ipcRenderer.invoke('export:excel'),
-  exportSampleExcel: (): Promise<MaterielExportResult> =>
-    ipcRenderer.invoke('export:sample-excel'),
+  exportSampleExcel: (): Promise<MaterielExportResult> => ipcRenderer.invoke('export:sample-excel'),
   getAiStatus: (payload?: {
     provider?: AiProviderId
     rememberProvider?: boolean
@@ -174,9 +182,8 @@ const api = {
     ipcRenderer.invoke('ai:testConnection', payload),
   setAiModel: (input: AiSetModelInput): Promise<AiStatusInfo> =>
     ipcRenderer.invoke('ai:setModel', input),
-  recheckAiConnection: (payload?: {
-    provider?: AiProviderId
-  }): Promise<AiTestConnectionResult> => ipcRenderer.invoke('ai:recheck', payload),
+  recheckAiConnection: (payload?: { provider?: AiProviderId }): Promise<AiTestConnectionResult> =>
+    ipcRenderer.invoke('ai:recheck', payload),
   analyzeWithAiCoach: (input?: AiCoachAnalyzeInput): Promise<AiCoachAnalyzeResult> =>
     ipcRenderer.invoke('ai:analyze', input),
   extractCof: (input: AiExtractCofInput): Promise<AiExtractCofResult> =>
