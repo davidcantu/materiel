@@ -27,6 +27,13 @@ import { registerUpdatesIpc } from './updates/ipc'
 import { safeOpenExternal } from './security/open-external'
 import { registerUnlockIpc } from './unlock/ipc'
 
+// Unpackaged runs (`npm run dev`, `npm start`) keep their own data folder so they
+// never open, migrate or seed demo data into an installed Materiel's real database.
+// Must run before anything reads userData.
+if (!app.isPackaged) {
+  app.setPath('userData', `${app.getPath('userData')}-dev`)
+}
+
 type CreateWindowOptions = {
   initFailure?: DatabaseInitFailure | null
 }

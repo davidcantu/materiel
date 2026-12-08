@@ -3,12 +3,13 @@
  */
 
 import { app, dialog } from 'electron'
-import { copyFileSync, existsSync, mkdirSync, renameSync, unlinkSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import type { BackupRestoreResult } from '../../shared/backup'
 import { closeDatabase, getDatabase, getDatabasePath } from '../db'
 import { getBackupProvider, resolveProviderId } from './providers'
 import { getActiveBackupProvider } from './scheduler'
+import { validateRestoreCandidate } from './validate-restore'
 
 function backupDir(): string {
   const dir = join(app.getPath('userData'), 'restore-safety')
@@ -35,6 +36,22 @@ function swapInDatabase(sourcePath: string): void {
   if (!existsSync(sourcePath)) {
     throw new Error('Restore source file not found')
   }
+  const handle = getDatabase()
+  if (!handle?.ready) {
+    throw new Error('Materiel’s database is not open. Restart Materiel and try again.')
+  }
+
+  // Stage and validate a copy first: nothing live changes unless the file opens
+  // with this install's key and has a schema this build can run.
+  const tmp = `${livePath}.restore-tmp`
+  copyFileSync(sourcePath, tmp)
+  try {
+    validateRestoreCandidate(tmp, handle.keyMaterial)
+  } catch (error) {
+    rmSync(tmp, { force: true })
+    throw error
+  }
+
   checkpointIfOpen()
   closeDatabase()
 
@@ -43,13 +60,7 @@ function swapInDatabase(sourcePath: string): void {
     copyFileSync(livePath, safety)
   }
 
-  const tmp = `${livePath}.restore-tmp`
-  copyFileSync(sourcePath, tmp)
-  try {
-    if (existsSync(livePath)) unlinkSync(livePath)
-  } catch {
-    // Windows may still hold a handle briefly; rename over.
-  }
+  // Rename replaces the live file in one step (no window where it is missing).
   renameSync(tmp, livePath)
 
   // Drop WAL/SHM leftovers so the restored main file is authoritative.
