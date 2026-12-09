@@ -31,12 +31,9 @@ export function registerSystemsIpc(): void {
     return createFactorySystem(requireDatabase().db, input)
   })
 
-  ipcMain.handle(
-    'systems:promote-part',
-    (_event, partId: string, options?: { name?: string }) => {
-      return promotePartToBuild(requireDatabase().db, partId, options)
-    }
-  )
+  ipcMain.handle('systems:promote-part', (_event, partId: string, options?: { name?: string }) => {
+    return promotePartToBuild(requireDatabase().db, partId, options)
+  })
 
   ipcMain.handle(
     'systems:update',

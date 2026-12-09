@@ -4,13 +4,13 @@ Materiel’s AI Coach and COF extraction use **bring-your-own-key** providers al
 
 ## What is stored where
 
-| Data | Location | In encrypted cloud backup? |
-| --- | --- | --- |
-| API keys | `{userData}/ai-keys/` via Electron `safeStorage` | **No** |
-| AI provider/model prefs + capability cache | `{userData}/ai-prefs/` (non-secret) | No (local prefs file) |
-| Saved coach analyses | `ai_analysis` table in `materiel.db` | **Yes** (inside DB) |
-| AAR / PPEWS / confirmed stages | `aar*` tables in `materiel.db` | **Yes** |
-| COF attachment files | `{userData}/aar-attachments/` | **Yes** (sidecar `.aar-attachments.tar` alongside the DB) |
+| Data                                       | Location                                         | In encrypted cloud backup?                                |
+| ------------------------------------------ | ------------------------------------------------ | --------------------------------------------------------- |
+| API keys                                   | `{userData}/ai-keys/` via Electron `safeStorage` | **No**                                                    |
+| AI provider/model prefs + capability cache | `{userData}/ai-prefs/` (non-secret)              | No (local prefs file)                                     |
+| Saved coach analyses                       | `ai_analysis` table in `materiel.db`             | **Yes** (inside DB)                                       |
+| AAR / PPEWS / confirmed stages             | `aar*` tables in `materiel.db`                   | **Yes**                                                   |
+| COF attachment files                       | `{userData}/aar-attachments/`                    | **Yes** (sidecar `.aar-attachments.tar` alongside the DB) |
 
 ## Providers
 

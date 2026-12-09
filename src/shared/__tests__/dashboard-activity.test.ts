@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  aggregateMonthlyToYearly,
-  peakActivityBucket,
-  type MonthlyRounds
-} from '../dashboard'
+import { aggregateMonthlyToYearly, peakActivityBucket, type MonthlyRounds } from '../dashboard'
 
 test('aggregateMonthlyToYearly rolls months into calendar years', () => {
   const months: MonthlyRounds[] = [

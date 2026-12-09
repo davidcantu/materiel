@@ -193,10 +193,7 @@ export function PartFormModal({
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  function preferredTypeForPlatforms(
-    platforms: Platform[],
-    current: PartType
-  ): PartType {
+  function preferredTypeForPlatforms(platforms: Platform[], current: PartType): PartType {
     const types = partTypesForPlatforms(platforms)
     if (types.includes(current)) return current
     // Prefer the serialized core part when switching platforms on create.
@@ -378,7 +375,9 @@ export function PartFormModal({
                 className={`chip${form.type === type ? ' active' : ''}`}
                 onClick={() => selectType(type)}
               >
-                {simpleMode ? (simpleFirearmLabel(type) ?? partTypeLabel(type)) : partTypeLabel(type)}
+                {simpleMode
+                  ? (simpleFirearmLabel(type) ?? partTypeLabel(type))
+                  : partTypeLabel(type)}
               </button>
             ))}
           </div>
@@ -424,7 +423,7 @@ export function PartFormModal({
               <input
                 value={form.name}
                 onChange={(e) => setField('name', e.target.value)}
-                placeholder="e.g. Proof 26&quot; #1"
+                placeholder='e.g. Proof 26" #1'
                 required
               />
               <span className="muted field-hint">
@@ -484,9 +483,7 @@ export function PartFormModal({
 
         {showSerial ? (
           <label className="field">
-            <span className="field-label">
-              Serial Number{serialRequired ? '' : ' (optional)'}
-            </span>
+            <span className="field-label">Serial Number{serialRequired ? '' : ' (optional)'}</span>
             <input
               value={form.serialNumber}
               onChange={(e) => setField('serialNumber', e.target.value)}

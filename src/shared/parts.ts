@@ -1,10 +1,7 @@
 /** Part types shared across main / preload / renderer. */
 
 import type { Platform } from './platforms'
-import {
-  normalizePartPlatforms,
-  platformsForPartType
-} from './platforms'
+import { normalizePartPlatforms, platformsForPartType } from './platforms'
 
 export type PartType =
   | 'Action'
@@ -158,10 +155,7 @@ export function isMaintenanceTracked(type: PartType): boolean {
  * and for muzzle devices that are Suppressors (not brakes).
  * Optics show an optional serial field separately.
  */
-export function requiresSerialNumber(
-  type: PartType,
-  muzzleType?: MuzzleType | null
-): boolean {
+export function requiresSerialNumber(type: PartType, muzzleType?: MuzzleType | null): boolean {
   if (type === 'Suppressor') {
     return muzzleType !== 'Brake'
   }
@@ -169,10 +163,7 @@ export function requiresSerialNumber(
 }
 
 /** Whether the part form should show a serial number field (required or optional). */
-export function showsSerialNumberField(
-  type: PartType,
-  muzzleType?: MuzzleType | null
-): boolean {
+export function showsSerialNumberField(type: PartType, muzzleType?: MuzzleType | null): boolean {
   return requiresSerialNumber(type, muzzleType) || SERIAL_OPTIONAL_TYPES.includes(type)
 }
 

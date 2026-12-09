@@ -136,7 +136,12 @@ function addSummarySheet(
     labelCell.alignment = { horizontal: 'left', vertical: 'bottom', indent: 1 }
 
     valueCell.value = kpi.value
-    valueCell.font = { name: 'Calibri', size: 22, bold: true, color: { argb: `FF${BRAND_OD_DEEP}` } }
+    valueCell.font = {
+      name: 'Calibri',
+      size: 22,
+      bold: true,
+      color: { argb: `FF${BRAND_OD_DEEP}` }
+    }
     valueCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${SURFACE}` } }
     valueCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 }
     sheet.getRow(6).height = 36
@@ -387,7 +392,10 @@ function addRoundCountsSheet(
   sheet.views = [{ state: 'frozen', ySplit: 3 }]
 }
 
-function addAmmoSheet(workbook: ExcelJS.Workbook, ammo: ReturnType<typeof listAmmoInventory>): void {
+function addAmmoSheet(
+  workbook: ExcelJS.Workbook,
+  ammo: ReturnType<typeof listAmmoInventory>
+): void {
   const sheet = workbook.addWorksheet(EXCEL_SHEET.ammo)
   const headers = [...AMMO_HEADERS]
   sheet.addRow(headers)

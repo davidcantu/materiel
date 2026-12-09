@@ -65,8 +65,7 @@ export function validateCofExtraction(raw: unknown): AiCofExtractionResult {
         targets,
         roundCount: typeof row.roundCount === 'number' ? row.roundCount : null,
         parTimeSec: typeof row.parTimeSec === 'number' ? row.parTimeSec : null,
-        handwrittenNotes:
-          typeof row.handwrittenNotes === 'string' ? row.handwrittenNotes : null
+        handwrittenNotes: typeof row.handwrittenNotes === 'string' ? row.handwrittenNotes : null
       })
     }
   }
@@ -132,8 +131,7 @@ export async function extractCofFromAttachment(
     const completion = await llm.complete({
       model,
       system: AI_COF_EXTRACTION_SYSTEM_PROMPT,
-      prompt:
-        'Extract the course of fire / stage brief from this image. Return JSON only.',
+      prompt: 'Extract the course of fire / stage brief from this image. Return JSON only.',
       maxTokens: 2048,
       images: [{ mimeType: prepared.mimeType, base64: prepared.base64 }]
     })

@@ -24,9 +24,12 @@ function defaultTemplateFileName(): string {
 
 export function registerImportIpc(): void {
   /** Programmatic / test path — not exposed in the Settings UI. */
-  ipcMain.handle('import:from-json', (_event, document: MaterielImportDocument): MaterielImportResult => {
-    return importMaterielDocument(requireDatabase().db, document)
-  })
+  ipcMain.handle(
+    'import:from-json',
+    (_event, document: MaterielImportDocument): MaterielImportResult => {
+      return importMaterielDocument(requireDatabase().db, document)
+    }
+  )
 
   ipcMain.handle('import:pick-excel-file', async (): Promise<MaterielImportResult> => {
     try {

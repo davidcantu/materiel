@@ -169,7 +169,12 @@ export function OnboardingPage({ onComplete }: OnboardingPageProps): React.JSX.E
             </p>
 
             <div className="welcome-actions">
-              <button type="button" className="btn-ghost" onClick={() => setStep(2)} disabled={busy}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setStep(2)}
+                disabled={busy}
+              >
                 Back
               </button>
               <button type="submit" className="btn-primary" disabled={busy}>

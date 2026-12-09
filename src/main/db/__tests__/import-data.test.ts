@@ -92,7 +92,13 @@ describe('importMaterielDocument', () => {
       version: 1,
       options: { autoPairBuilds: true, createPlaceholderChassis: true },
       parts: [
-        { id: 'a1', type: 'Action', manufacturer: 'Defiance', model: 'Deviant', serialNumber: 'S1' },
+        {
+          id: 'a1',
+          type: 'Action',
+          manufacturer: 'Defiance',
+          model: 'Deviant',
+          serialNumber: 'S1'
+        },
         { id: 'a2', type: 'Action', manufacturer: 'Bighorn', model: 'TL3', serialNumber: 'S2' },
         {
           id: 'b1',

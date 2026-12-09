@@ -28,26 +28,26 @@ When an existing schema needs an upgrade (`applied > 0` and below latest), the o
 
 Forward-only migrations live in `src/main/db/migrations/`. Runner: `migrate(db)` in `src/main/db/migrate.ts`.
 
-| Version | Name                   | Notes                                                                                                                                                        |
-| ------: | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Version | Name                     | Notes                                                                                                                                                                        |
+| ------: | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 |       1 | `001_initial`            | profile, parts, systems, system_misc_parts, load_developments, ammo_inventory, shooting_logs, backup_settings, backup_logs, license_state (later dropped), schema_migrations |
-|       2 | `002_drop_part_name`     | Drops `parts.name` — parts are identified by `id`; UI labels use manufacturer/model/caliber                                                                                   |
-|       3 | `003_profile_username`   | Adds `profile.username` (legacy local identity column)                                                                                                                        |
-|       4 | `004_email_identity`     | Email is identity: promote email-shaped username → email; mirror `username` ← email                                                                                           |
-|       9 | `009_drop_license_state` | Drops `license_state` — Materiel is free and unlimited                                                                                                                        |
+|       2 | `002_drop_part_name`     | Drops `parts.name` — parts are identified by `id`; UI labels use manufacturer/model/caliber                                                                                  |
+|       3 | `003_profile_username`   | Adds `profile.username` (legacy local identity column)                                                                                                                       |
+|       4 | `004_email_identity`     | Email is identity: promote email-shaped username → email; mirror `username` ← email                                                                                          |
+|       9 | `009_drop_license_state` | Drops `license_state` — Materiel is free and unlimited                                                                                                                       |
 
 Empty DB → apply all pending versions in a transaction. Profile identity is **email** (username column mirrors email).
 
 ## Schema map (spec §3 → local-first)
 
-| Spec entity               | Table(s)                                                                    |
-| ------------------------- | --------------------------------------------------------------------------- |
-| User / profile / settings | `profile` (single local row)                                                |
-| Parts (discriminated)     | `parts`                                                                     |
-| Complete systems          | `systems` + `system_misc_parts`                                             |
-| Shooting logs             | `shooting_logs`                                                             |
-| Load development          | `load_developments`                                                         |
-| Ammo inventory            | `ammo_inventory`                                                            |
+| Spec entity               | Table(s)                                          |
+| ------------------------- | ------------------------------------------------- |
+| User / profile / settings | `profile` (single local row)                      |
+| Parts (discriminated)     | `parts`                                           |
+| Complete systems          | `systems` + `system_misc_parts`                   |
+| Shooting logs             | `shooting_logs`                                   |
+| Load development          | `load_developments`                               |
+| Ammo inventory            | `ammo_inventory`                                  |
 | Backup settings / logs    | `backup_settings`, `backup_logs` (local metadata) |
 
 ## Business-rule helpers

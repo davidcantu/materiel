@@ -82,7 +82,10 @@ test('evaluateMilestones: new / mid / advanced unlock rules', () => {
     true
   )
   assert.equal(
-    byId(evaluateMilestones(emptySnapshot({ ownedPartTypes: [...PART_TYPES] })), 'full-battle-rattle'),
+    byId(
+      evaluateMilestones(emptySnapshot({ ownedPartTypes: [...PART_TYPES] })),
+      'full-battle-rattle'
+    ),
     true
   )
   assert.equal(
@@ -94,7 +97,10 @@ test('evaluateMilestones: new / mid / advanced unlock rules', () => {
     true
   )
   assert.equal(
-    byId(evaluateMilestones(emptySnapshot({ bestMatchPlace: 4, bestPercentOfWinner: 94.999 })), 'podium-threat'),
+    byId(
+      evaluateMilestones(emptySnapshot({ bestMatchPlace: 4, bestPercentOfWinner: 94.999 })),
+      'podium-threat'
+    ),
     false
   )
 })

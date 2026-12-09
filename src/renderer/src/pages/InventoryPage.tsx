@@ -107,10 +107,7 @@ export function InventoryPage({
   const [pistolBuildBusy, setPistolBuildBusy] = useState(false)
   const [logPartId, setLogPartId] = useState<string | null>(null)
   const [promoteBusyId, setPromoteBusyId] = useState<string | null>(null)
-  const columnVisible = useMemo(
-    () => new Set<InventoryColumnId>(visibleColumns),
-    [visibleColumns]
-  )
+  const columnVisible = useMemo(() => new Set<InventoryColumnId>(visibleColumns), [visibleColumns])
 
   const filtersAreDefault = inventoryFiltersEqual(
     currentInventoryFilters(platformFilter, typeFilter, statuses),
@@ -223,7 +220,6 @@ export function InventoryPage({
     for (const system of systems) ids.add(system.actionId)
     return ids
   }, [systems])
-
 
   function toggleStatus(status: PartStatus): void {
     setStatuses((prev) => {
@@ -580,9 +576,7 @@ export function InventoryPage({
                 const tracksUse = isWearPartType(part.type) || isMaintenanceTracked(part.type)
                 const canLog = isWearPartType(part.type)
                 const canPromote =
-                  !simpleMode &&
-                  isSimpleFirearmPartType(part.type) &&
-                  !promotedPartIds.has(part.id)
+                  !simpleMode && isSimpleFirearmPartType(part.type) && !promotedPartIds.has(part.id)
                 return (
                   <tr
                     key={part.id}
@@ -600,13 +594,13 @@ export function InventoryPage({
                     {columnVisible.has('part') ? (
                       <td>
                         <div className="cell-title">{partPrimaryTitle(part)}</div>
-                        {part.type === 'Pistol' || part.type === 'Frame' || part.type === 'Barrel'
-                          ? part.caliber
-                            ? (
-                                <div className="cell-sub">{part.caliber}</div>
-                              )
-                            : null
-                          : null}
+                        {part.type === 'Pistol' ||
+                        part.type === 'Frame' ||
+                        part.type === 'Barrel' ? (
+                          part.caliber ? (
+                            <div className="cell-sub">{part.caliber}</div>
+                          ) : null
+                        ) : null}
                         {part.serialNumber ? (
                           <div className="cell-sub">S/N {part.serialNumber}</div>
                         ) : null}
@@ -736,9 +730,7 @@ export function InventoryPage({
         <PartFormModal
           trackValue={trackValue}
           initial={editing}
-          defaultPlatforms={
-            platformFilter === 'All' ? availablePlatforms : [platformFilter]
-          }
+          defaultPlatforms={platformFilter === 'All' ? availablePlatforms : [platformFilter]}
           lockPlatforms={
             availablePlatforms.length < PLATFORMS.length ? availablePlatforms : undefined
           }

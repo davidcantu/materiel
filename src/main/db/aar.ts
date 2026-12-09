@@ -140,8 +140,7 @@ export function getAar(db: Database.Database, id: string): AarRecord | null {
 
 export function getAarByLogEntryId(db: Database.Database, logEntryId: string): AarRecord | null {
   const row = db.prepare(`SELECT id FROM aar WHERE log_entry_id = ?`).get(logEntryId) as
-    | { id: string }
-    | undefined
+    { id: string } | undefined
   return row ? getAar(db, row.id) : null
 }
 
@@ -297,7 +296,11 @@ export function updateAar(db: Database.Database, id: string, patch: AarPatch): A
   const existing = getAar(db, id)
   if (!existing) throw new Error(`AAR not found: ${id}`)
 
-  if (patch.matchLevel !== undefined && patch.matchLevel !== null && !isMatchLevel(patch.matchLevel)) {
+  if (
+    patch.matchLevel !== undefined &&
+    patch.matchLevel !== null &&
+    !isMatchLevel(patch.matchLevel)
+  ) {
     throw new Error('Invalid match level')
   }
 
@@ -356,15 +359,18 @@ export function updateAar(db: Database.Database, id: string, patch: AarPatch): A
     lessonsLearned:
       patch.lessonsLearned !== undefined ? patch.lessonsLearned : existing.lessonsLearned,
     trainingPlan: patch.trainingPlan !== undefined ? patch.trainingPlan : existing.trainingPlan,
-    finalThoughts:
-      patch.finalThoughts !== undefined ? patch.finalThoughts : existing.finalThoughts,
+    finalThoughts: patch.finalThoughts !== undefined ? patch.finalThoughts : existing.finalThoughts,
     updatedAt
   })
 
   return getAar(db, id)!
 }
 
-export function upsertPpews(db: Database.Database, aarId: string, patches: PpewsPatch[]): AarRecord {
+export function upsertPpews(
+  db: Database.Database,
+  aarId: string,
+  patches: PpewsPatch[]
+): AarRecord {
   const existing = getAar(db, aarId)
   if (!existing) throw new Error(`AAR not found: ${aarId}`)
 
@@ -385,8 +391,7 @@ export function upsertPpews(db: Database.Database, aarId: string, patches: Ppews
       if (!Number.isInteger(points) || points < 0) {
         throw new Error('PPEWS points dropped must be an integer ≥ 0')
       }
-      const rating =
-        patch.rating !== undefined ? patch.rating : (current?.rating ?? null)
+      const rating = patch.rating !== undefined ? patch.rating : (current?.rating ?? null)
       if (rating != null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
         throw new Error('PPEWS rating must be 1–5 or empty')
       }
@@ -466,7 +471,10 @@ export function aarToMarkdown(aar: AarRecord): string {
   lines.push(`# ${aar.matchName?.trim() || 'After-Action Review'}`)
   lines.push('')
   lines.push(`- **Status:** ${aar.status}`)
-  if (aar.matchDateStart) lines.push(`- **Date:** ${aar.matchDateStart}${aar.matchDateEnd ? ` → ${aar.matchDateEnd}` : ''}`)
+  if (aar.matchDateStart)
+    lines.push(
+      `- **Date:** ${aar.matchDateStart}${aar.matchDateEnd ? ` → ${aar.matchDateEnd}` : ''}`
+    )
   if (aar.venue) lines.push(`- **Venue:** ${aar.venue}`)
   if (aar.matchLevel) lines.push(`- **Level:** ${aar.matchLevel}`)
   if (aar.division) lines.push(`- **Division:** ${aar.division}`)

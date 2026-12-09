@@ -24,15 +24,15 @@ Unused sections stay hidden until you turn them back on. The **Ammo** nav item a
 
 ## Navigation
 
-| Nav | Purpose |
-| --- | --- |
+| Nav           | Purpose                                                                               |
+| ------------- | ------------------------------------------------------------------------------------- |
 | **Dashboard** | Rounds, systems, inventory KPIs; activity chart; placement trends; maintenance alerts |
-| **Inventory** | Parts by platform and category |
-| **Builds** | Complete firearms (custom or factory) |
-| **Logs** | Practice and match sessions |
-| **AARs** | After-Action Reviews, PPEWS Trends, AI Coach |
-| **Ammo** | Ammo lots + **Load data** sub-tab (when enabled) |
-| **Settings** | Profile, updates, theme, tracking prefs, AI API, milestones, import / export |
+| **Inventory** | Parts by platform and category                                                        |
+| **Builds**    | Complete firearms (custom or factory)                                                 |
+| **Logs**      | Practice and match sessions                                                           |
+| **AARs**      | After-Action Reviews, PPEWS Trends, AI Coach                                          |
+| **Ammo**      | Ammo lots + **Load data** sub-tab (when enabled)                                      |
+| **Settings**  | Profile, updates, theme, tracking prefs, AI API, milestones, import / export          |
 
 There is no separate Loads or Maintenance page — loads live under Ammo; maintenance is on build cards, dashboard alerts, and after logging when due.
 
@@ -42,11 +42,11 @@ There is no separate Loads or Maintenance page — loads live under Ammo; mainte
 
 **Inventory** tracks components. Part types depend on platform:
 
-| Platform | Part types |
-| --- | --- |
-| Bolt Action | Action, Barrel, Chassis, Optic, Laser/IR, Muzzle Device, Trigger, Misc |
-| AR-Pattern | Lower, Upper, Barrel, Laser/IR, Weapon Light, Muzzle Device, Trigger, Misc |
-| Pistol | Pistol, Optic, Laser/IR, Weapon Light, Muzzle Device, Trigger, Misc |
+| Platform    | Part types                                                                 |
+| ----------- | -------------------------------------------------------------------------- |
+| Bolt Action | Action, Barrel, Chassis, Optic, Laser/IR, Muzzle Device, Trigger, Misc     |
+| AR-Pattern  | Lower, Upper, Barrel, Laser/IR, Weapon Light, Muzzle Device, Trigger, Misc |
+| Pistol      | Pistol, Optic, Laser/IR, Weapon Light, Muzzle Device, Trigger, Misc        |
 
 **Tips**
 
@@ -143,16 +143,16 @@ Maintenance is interval-based on parts that support it (e.g. barrels, actions, s
 
 ## Settings & preferences
 
-| Section | What you can do |
-| --- | --- |
-| **About** | Version and short product blurb |
-| **Updates** | **Check for updates** against GitHub Releases (manual download — nothing auto-installs) |
-| **Profile** | Email, name, location, profile photo |
-| **Milestones** | Unlockable badges as you use the app |
-| **Appearance** | Theme: System / Light / Dark |
-| **Tracking preferences** | Firearm types + ammo / loads / value + AAR-after-Practice toggle |
-| **AI API** | BYOK provider/key/model, Test connection, capabilities |
-| **Data** | Spreadsheet import / export and blank template (see [import-from-excel.md](./import-from-excel.md)) |
+| Section                  | What you can do                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| **About**                | Version and short product blurb                                                                     |
+| **Updates**              | **Check for updates** against GitHub Releases (manual download — nothing auto-installs)             |
+| **Profile**              | Email, name, location, profile photo                                                                |
+| **Milestones**           | Unlockable badges as you use the app                                                                |
+| **Appearance**           | Theme: System / Light / Dark                                                                        |
+| **Tracking preferences** | Firearm types + ammo / loads / value + AAR-after-Practice toggle                                    |
+| **AI API**               | BYOK provider/key/model, Test connection, capabilities                                              |
+| **Data**                 | Spreadsheet import / export and blank template (see [import-from-excel.md](./import-from-excel.md)) |
 
 Email remains your local identity. There is no license or activation screen.
 

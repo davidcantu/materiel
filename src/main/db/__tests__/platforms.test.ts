@@ -4,10 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import {
-  partTypesForPlatforms,
-  platformsForPartType
-} from '../../../shared/platforms'
+import { partTypesForPlatforms, platformsForPartType } from '../../../shared/platforms'
 import { openTestDatabase } from '../connection'
 import { createPart, listParts } from '../parts'
 import { createCustomSystem, createFactorySystem } from '../systems'

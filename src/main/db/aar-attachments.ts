@@ -45,10 +45,7 @@ export function aarAttachmentsRoot(deps?: AttachmentStoreDeps): string {
   return dir
 }
 
-export function absoluteAttachmentPath(
-  relativePath: string,
-  deps?: AttachmentStoreDeps
-): string {
+export function absoluteAttachmentPath(relativePath: string, deps?: AttachmentStoreDeps): string {
   return join(aarAttachmentsRoot(deps), relativePath)
 }
 
@@ -69,15 +66,16 @@ function mapAttachment(row: AttachmentRow): AarAttachment {
 
 export function listAttachmentsForAar(db: Database.Database, aarId: string): AarAttachment[] {
   const rows = db
-    .prepare(`SELECT * FROM aar_attachment WHERE aar_id = ? ORDER BY sort_order ASC, created_at ASC`)
+    .prepare(
+      `SELECT * FROM aar_attachment WHERE aar_id = ? ORDER BY sort_order ASC, created_at ASC`
+    )
     .all(aarId) as AttachmentRow[]
   return rows.map(mapAttachment)
 }
 
 export function getAttachment(db: Database.Database, id: string): AarAttachment | null {
   const row = db.prepare(`SELECT * FROM aar_attachment WHERE id = ?`).get(id) as
-    | AttachmentRow
-    | undefined
+    AttachmentRow | undefined
   return row ? mapAttachment(row) : null
 }
 
@@ -109,8 +107,7 @@ export function addAttachment(
   deps?: AttachmentStoreDeps
 ): AarAttachment {
   const aar = db.prepare(`SELECT id FROM aar WHERE id = ?`).get(input.aarId) as
-    | { id: string }
-    | undefined
+    { id: string } | undefined
   if (!aar) throw new Error(`AAR not found: ${input.aarId}`)
 
   const id = randomUUID()

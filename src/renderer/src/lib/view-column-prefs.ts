@@ -5,13 +5,7 @@
 const INVENTORY_KEY = 'materiel.inventoryVisibleColumns.v1'
 const LOGS_KEY = 'materiel.logsVisibleColumns.v1'
 
-export const INVENTORY_COLUMN_IDS = [
-  'type',
-  'part',
-  'rounds',
-  'maintenance',
-  'status'
-] as const
+export const INVENTORY_COLUMN_IDS = ['type', 'part', 'rounds', 'maintenance', 'status'] as const
 
 export type InventoryColumnId = (typeof INVENTORY_COLUMN_IDS)[number]
 

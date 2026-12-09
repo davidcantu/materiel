@@ -1,11 +1,7 @@
 /** Local profile settings exposed to the renderer. */
 
 import type { AppMode } from './app-mode'
-import {
-  PLATFORMS,
-  isValidPlatform,
-  type Platform
-} from './platforms'
+import { PLATFORMS, isValidPlatform, type Platform } from './platforms'
 
 export type ProfileInfo = {
   id: string

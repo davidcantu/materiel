@@ -99,10 +99,7 @@ export function createOpenAiCompatibleProvider(
     const bodyText = await readBody(res)
     if (!res.ok) {
       throw new Error(
-        mapProviderHttpError(
-          { status: res.status, bodyText, providerLabel: config.label },
-          apiKey
-        )
+        mapProviderHttpError({ status: res.status, bodyText, providerLabel: config.label }, apiKey)
       )
     }
 
@@ -202,10 +199,7 @@ export function createOpenAiCompatibleProvider(
     const bodyText = await readBody(res)
     if (!res.ok) {
       throw new Error(
-        mapProviderHttpError(
-          { status: res.status, bodyText, providerLabel: config.label },
-          apiKey
-        )
+        mapProviderHttpError({ status: res.status, bodyText, providerLabel: config.label }, apiKey)
       )
     }
 
@@ -220,18 +214,19 @@ export function createOpenAiCompatibleProvider(
       payload &&
       typeof payload === 'object' &&
       Array.isArray((payload as { choices?: unknown }).choices)
-        ? (payload as {
-            choices: Array<{
-              finish_reason?: unknown
-              message?: { content?: unknown }
-            }>
-          }).choices
+        ? (
+            payload as {
+              choices: Array<{
+                finish_reason?: unknown
+                message?: { content?: unknown }
+              }>
+            }
+          ).choices
         : []
     const choice = choices[0]
     const text = extractMessageText(choice?.message?.content).trim()
     if (!text) {
-      const finish =
-        typeof choice?.finish_reason === 'string' ? choice.finish_reason : 'unknown'
+      const finish = typeof choice?.finish_reason === 'string' ? choice.finish_reason : 'unknown'
       throw new Error(
         `${config.label} returned an empty answer (finish_reason=${finish}). ` +
           (config.id === 'xai'
@@ -258,15 +253,10 @@ export function createOpenAiCompatibleProvider(
   async function testConnection(model?: string | null): Promise<TestConnectionResult> {
     const { models } = await listModels()
     const chosen =
-      (model && models.some((m) => m.id === model) ? model : null) ??
-      models[0]?.id ??
-      model ??
-      null
+      (model && models.some((m) => m.id === model) ? model : null) ?? models[0]?.id ?? model ?? null
 
     if (!chosen) {
-      throw new Error(
-        redactSecrets(`${config.label} returned no models for this API key.`, apiKey)
-      )
+      throw new Error(redactSecrets(`${config.label} returned no models for this API key.`, apiKey))
     }
 
     const completion = await complete({

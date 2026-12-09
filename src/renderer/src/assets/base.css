@@ -55,18 +55,8 @@
   --focus-offset: 2px;
 
   --font-ui:
-    'Source Sans 3',
-    system-ui,
-    'Segoe UI',
-    'Helvetica Neue',
-    'Noto Sans',
-    Arial,
-    sans-serif;
-  --font-display:
-    'Black Ops One',
-    'Arial Black',
-    Impact,
-    sans-serif;
+    'Source Sans 3', system-ui, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
+  --font-display: 'Black Ops One', 'Arial Black', Impact, sans-serif;
 
   color-scheme: light;
 }

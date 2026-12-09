@@ -6,14 +6,14 @@ Materiel uses **Excel `.xlsx` workbooks** for bulk data — not a user-facing JS
 
 **Settings → Data → Export spreadsheet…** writes a `.xlsx` workbook with tabs:
 
-| Sheet | Contents |
-| --- | --- |
-| **Summary** | Brand-styled dashboard: lifetime rounds, this year, builds, inventory; yearly bar graphic; top barrels |
-| **Inventory** | All parts (includes **Muzzle type**; filterable header row) |
-| **Builds** | Complete systems |
-| **Logs** | Session history (includes Year column) |
-| **Round Counts** | Lifetime rounds by tracked part + yearly totals from logs |
-| **Ammo** | On-hand ammo lots |
+| Sheet            | Contents                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| **Summary**      | Brand-styled dashboard: lifetime rounds, this year, builds, inventory; yearly bar graphic; top barrels |
+| **Inventory**    | All parts (includes **Muzzle type**; filterable header row)                                            |
+| **Builds**       | Complete systems                                                                                       |
+| **Logs**         | Session history (includes Year column)                                                                 |
+| **Round Counts** | Lifetime rounds by tracked part + yearly totals from logs                                              |
+| **Ammo**         | On-hand ammo lots                                                                                      |
 
 Lifetime / yearly round totals on Summary and Round Counts are calculated from **shooting logs** (logs drive wear). Part `totalRoundCount` values are also listed for wear components.
 
@@ -40,12 +40,12 @@ Import rules:
 
 ### Required columns
 
-| Sheet | Required |
-| --- | --- |
+| Sheet     | Required                                                                                     |
+| --------- | -------------------------------------------------------------------------------------------- |
 | Inventory | ID, Type, Manufacturer (Serial for Action / Lower / Pistol / Frame / serialized Suppressors) |
-| Builds | Name, Action/Primary, Barrel |
-| Logs | Date (YYYY-MM-DD), Location, Rounds, plus Build ID and/or Barrel ID |
-| Ammo | Type (Factory\|Handload), Cartridge, Qty, Acquired (YYYY-MM-DD) |
+| Builds    | Name, Action/Primary, Barrel                                                                 |
+| Logs      | Date (YYYY-MM-DD), Location, Rounds, plus Build ID and/or Barrel ID                          |
+| Ammo      | Type (Factory\|Handload), Cartridge, Qty, Acquired (YYYY-MM-DD)                              |
 
 **Muzzle type** on Inventory: `Suppressor` or `Brake` for Suppressor rows.
 

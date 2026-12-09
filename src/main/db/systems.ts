@@ -154,11 +154,7 @@ function setPartsStatus(db: Database.Database, partIds: string[], status: PartSt
  * Point firearm wear at the build barrel when the primary and barrel differ.
  * Never clears round / maintenance history on the wear items.
  */
-function syncPrimaryWearToBarrel(
-  db: Database.Database,
-  actionId: string,
-  barrelId: string
-): void {
+function syncPrimaryWearToBarrel(db: Database.Database, actionId: string, barrelId: string): void {
   if (actionId === barrelId) {
     updatePart(db, actionId, { wearTarget: 'self', linkedBarrelId: null })
     return

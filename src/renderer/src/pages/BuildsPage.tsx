@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AmmoInventoryInfo } from '../../../shared/ammo'
 import type { PartInfo } from '../../../shared/parts'
-import type {
-  NewShootingLogInputInfo,
-  ShootingLogInfo
-} from '../../../shared/shooting-logs'
+import type { NewShootingLogInputInfo, ShootingLogInfo } from '../../../shared/shooting-logs'
 import type { CompleteSystemInfo } from '../../../shared/systems'
 import {
   PLATFORM_CORE_LABELS,
@@ -95,8 +92,7 @@ export function BuildsPage({
       if (platformFilter !== 'All' && system.platform !== platformFilter) return false
       if (!q) return true
       const barrel = partsById.get(system.barrelId)
-      const caliber =
-        system.buildType === 'factory' ? system.factoryCartridge : barrel?.caliber
+      const caliber = system.buildType === 'factory' ? system.factoryCartridge : barrel?.caliber
       const hay = [
         system.name,
         PLATFORM_LABELS[system.platform],
@@ -208,9 +204,7 @@ export function BuildsPage({
         ? ` ${logCount} session log${logCount === 1 ? '' : 's'} stay on the barrel(s); round counts are unchanged.`
         : ''
     if (
-      !window.confirm(
-        `Delete build “${system.name}”? Assigned parts return to In Stock.${logNote}`
-      )
+      !window.confirm(`Delete build “${system.name}”? Assigned parts return to In Stock.${logNote}`)
     ) {
       return
     }

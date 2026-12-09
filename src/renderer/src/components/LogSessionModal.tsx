@@ -101,7 +101,10 @@ function resolveAmmoChoice(options: {
   return picked ?? MANUAL_AMMO
 }
 
-function wearItemCaliber(part: PartInfo | undefined, partsById: Map<string, PartInfo>): string | null {
+function wearItemCaliber(
+  part: PartInfo | undefined,
+  partsById: Map<string, PartInfo>
+): string | null {
   if (!part) return null
   if (part.caliber) return part.caliber
   if (part.linkedBarrelId) {
@@ -124,15 +127,16 @@ function blankForm(
   const wearPartId =
     (preferredWearPartId && wearCandidates.some((p) => p.id === preferredWearPartId)
       ? preferredWearPartId
-      : null) ??
-    (preferWearItems ? (wearCandidates[0]?.id ?? '') : '')
+      : null) ?? (preferWearItems ? (wearCandidates[0]?.id ?? '') : '')
   const systemId =
     wearPartId && preferWearItems
       ? ''
       : ((preferredSystemId && systems.some((s) => s.id === preferredSystemId)
           ? preferredSystemId
           : null) ??
-        (sticky.systemId && systems.some((s) => s.id === sticky.systemId) ? sticky.systemId : null) ??
+        (sticky.systemId && systems.some((s) => s.id === sticky.systemId)
+          ? sticky.systemId
+          : null) ??
         systems[0]?.id ??
         '')
   const selected = systems.find((s) => s.id === systemId)
@@ -247,7 +251,8 @@ export function LogSessionModal({
 
   const selectedSystem = systems.find((system) => system.id === form.systemId)
   const selectedWearPart = wearItems.find((part) => part.id === form.wearPartId)
-  const useWearPicker = preferWearItems || Boolean(defaultWearPartId) || (!systems.length && wearItems.length > 0)
+  const useWearPicker =
+    preferWearItems || Boolean(defaultWearPartId) || (!systems.length && wearItems.length > 0)
   const caliber = form.systemId
     ? systemCaliber(selectedSystem, partsById)
     : wearItemCaliber(selectedWearPart, partsById)

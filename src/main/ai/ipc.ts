@@ -3,12 +3,7 @@
  */
 
 import { ipcMain } from 'electron'
-import type {
-  AiProviderId,
-  AiSaveKeyInput,
-  AiSetModelInput,
-  AiStatusInfo
-} from '../../shared/ai'
+import type { AiProviderId, AiSaveKeyInput, AiSetModelInput, AiStatusInfo } from '../../shared/ai'
 import { AI_PROVIDER_IDS } from '../../shared/ai'
 import type {
   AiApplyInventorySuggestionInput,
@@ -60,26 +55,17 @@ export function registerAiIpc(): void {
     }
   })
 
-  ipcMain.handle(
-    'ai:removeKey',
-    (_event, payload?: { provider?: AiProviderId }): AiStatusInfo => {
-      return removeAiKey(asProvider(payload?.provider))
-    }
-  )
+  ipcMain.handle('ai:removeKey', (_event, payload?: { provider?: AiProviderId }): AiStatusInfo => {
+    return removeAiKey(asProvider(payload?.provider))
+  })
 
-  ipcMain.handle(
-    'ai:listModels',
-    async (_event, payload?: { provider?: AiProviderId }) => {
-      return listAiModels(asProvider(payload?.provider))
-    }
-  )
+  ipcMain.handle('ai:listModels', async (_event, payload?: { provider?: AiProviderId }) => {
+    return listAiModels(asProvider(payload?.provider))
+  })
 
-  ipcMain.handle(
-    'ai:testConnection',
-    async (_event, payload?: { provider?: AiProviderId }) => {
-      return testAiConnection(asProvider(payload?.provider))
-    }
-  )
+  ipcMain.handle('ai:testConnection', async (_event, payload?: { provider?: AiProviderId }) => {
+    return testAiConnection(asProvider(payload?.provider))
+  })
 
   ipcMain.handle('ai:setModel', (_event, input: AiSetModelInput): AiStatusInfo => {
     return setAiModel(input)

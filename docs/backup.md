@@ -4,21 +4,21 @@ Optional encrypted SQLite backup to **Google Drive** or **OneDrive**. The databa
 
 ## Behavior
 
-| Trigger | When |
-| ------- | ---- |
+| Trigger   | When                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------- |
 | Scheduler | While the app is open, when `autoBackupEnabled` and `now >= nextBackupTime` (default interval **1 hour**) |
-| Quit | Final attempt on `before-quit` (up to ~30s) |
-| Manual | IPC `backup:run-now` |
+| Quit      | Final attempt on `before-quit` (up to ~30s)                                                               |
+| Manual    | IPC `backup:run-now`                                                                                      |
 
 `BackupSettings` and `BackupLog` rows live in the local encrypted DB (software-spec §3.7, single-user). Allowed intervals: `1`, `12`, `24`, `168` hours.
 
 ## Providers
 
-| Provider | Env | Dev default |
-| -------- | --- | ----------- |
-| `mock` | `MAIN_VITE_BACKUP_PROVIDER=mock` | Yes — copies into `{userData}/mock-cloud/` |
-| `google-drive` | `MAIN_VITE_BACKUP_PROVIDER=google-drive` | Needs client ID |
-| `onedrive` | `MAIN_VITE_BACKUP_PROVIDER=onedrive` | Needs client ID |
+| Provider       | Env                                      | Dev default                                |
+| -------------- | ---------------------------------------- | ------------------------------------------ |
+| `mock`         | `MAIN_VITE_BACKUP_PROVIDER=mock`         | Yes — copies into `{userData}/mock-cloud/` |
+| `google-drive` | `MAIN_VITE_BACKUP_PROVIDER=google-drive` | Needs client ID                            |
+| `onedrive`     | `MAIN_VITE_BACKUP_PROVIDER=onedrive`     | Needs client ID                            |
 
 `npm run dev` uses the **mock** provider (see `.env.development`). No OAuth, no network.
 
@@ -66,26 +66,26 @@ Files land under OneDrive folder **Materiel Backups**.
 
 ### Build gates
 
-| Gate | Suggested provider |
-| ---- | ------------------ |
-| `npm run dev` | `mock` |
-| `npm run build:test` | test OAuth apps / client IDs in CI secrets or local `.env.test` |
+| Gate                 | Suggested provider                                                         |
+| -------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`        | `mock`                                                                     |
+| `npm run build:test` | test OAuth apps / client IDs in CI secrets or local `.env.test`            |
 | `npm run build:prod` | production OAuth clients; `.env.production` sets `google-drive` by default |
 
 Put client IDs in the env file for that mode or inject via CI. **Do not commit or package client secrets** (not used by the app).
 
 ## IPC (preload `window.api`)
 
-| Channel / method | Purpose |
-| ---------------- | ------- |
-| `getBackupSettings` / `setBackupSettings` | Read/update policy |
-| `runBackupNow` | Manual backup |
-| `listBackupLogs` | Recent `BackupLog` rows |
-| `getBackupStatus` | Provider + auth + settings |
-| `authenticateBackup` / `disconnectBackup` | OAuth connect / clear tokens |
-| `restoreBackupFromFile` / `restoreBackupFromCloud` | Restore; may return `needsRecoveryPassphrase` |
-| `restoreBackupWithRecovery` / `cancelRecoveryRestore` | Finish or discard a staged cross-install restore |
-| `getRecoveryStatus` / `setRecoveryPassphrase` / `removeRecoveryPassphrase` | Backup recovery passphrase |
+| Channel / method                                                           | Purpose                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------ |
+| `getBackupSettings` / `setBackupSettings`                                  | Read/update policy                               |
+| `runBackupNow`                                                             | Manual backup                                    |
+| `listBackupLogs`                                                           | Recent `BackupLog` rows                          |
+| `getBackupStatus`                                                          | Provider + auth + settings                       |
+| `authenticateBackup` / `disconnectBackup`                                  | OAuth connect / clear tokens                     |
+| `restoreBackupFromFile` / `restoreBackupFromCloud`                         | Restore; may return `needsRecoveryPassphrase`    |
+| `restoreBackupWithRecovery` / `cancelRecoveryRestore`                      | Finish or discard a staged cross-install restore |
+| `getRecoveryStatus` / `setRecoveryPassphrase` / `removeRecoveryPassphrase` | Backup recovery passphrase                       |
 
 No full Settings UI in this PR — shell still shows the active provider name.
 

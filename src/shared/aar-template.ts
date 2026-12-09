@@ -19,8 +19,7 @@ export const AAR_PROMPT_BODY_PRACTICE =
 export const AAR_PROMPT_YES = 'Yes, write AAR'
 export const AAR_PROMPT_LATER = 'Not now'
 
-export const AAR_SETTING_PROMPT_ON_PRACTICE_LABEL =
-  'Prompt for an AAR after Practice sessions'
+export const AAR_SETTING_PROMPT_ON_PRACTICE_LABEL = 'Prompt for an AAR after Practice sessions'
 export const AAR_SETTING_PROMPT_ON_PRACTICE_HELP =
   'Match sessions always offer an AAR after save. Turn this on to also prompt after Practice logs.'
 

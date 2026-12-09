@@ -72,10 +72,16 @@ test('migrations run forward from empty encrypted DB', () => {
       columns.some((c) => c.name === 'aar_prompt_on_practice'),
       'profile.aar_prompt_on_practice column missing'
     )
-    assert.ok(columns.some((c) => c.name === 'app_mode'), 'profile.app_mode column missing')
+    assert.ok(
+      columns.some((c) => c.name === 'app_mode'),
+      'profile.app_mode column missing'
+    )
 
     const partColumns = db.prepare(`PRAGMA table_info(parts)`).all() as Array<{ name: string }>
-    assert.ok(partColumns.some((c) => c.name === 'wear_target'), 'parts.wear_target missing')
+    assert.ok(
+      partColumns.some((c) => c.name === 'wear_target'),
+      'parts.wear_target missing'
+    )
     assert.ok(
       partColumns.some((c) => c.name === 'linked_barrel_id'),
       'parts.linked_barrel_id missing'
@@ -96,7 +102,9 @@ test('migrations run forward from empty encrypted DB', () => {
       'parts.platforms column missing'
     )
 
-    const ammoCols = db.prepare(`PRAGMA table_info(ammo_inventory)`).all() as Array<{ name: string }>
+    const ammoCols = db.prepare(`PRAGMA table_info(ammo_inventory)`).all() as Array<{
+      name: string
+    }>
     assert.ok(
       ammoCols.some((c) => c.name === 'acquired_date'),
       'ammo_inventory.acquired_date column missing'
@@ -107,19 +115,20 @@ test('migrations run forward from empty encrypted DB', () => {
       'parts.sold_to_note column missing'
     )
     const logCols = db.prepare(`PRAGMA table_info(shooting_logs)`).all() as Array<{ name: string }>
-    assert.ok(logCols.some((c) => c.name === 'placement'), 'shooting_logs.placement missing')
+    assert.ok(
+      logCols.some((c) => c.name === 'placement'),
+      'shooting_logs.placement missing'
+    )
     assert.ok(
       logCols.some((c) => c.name === 'percent_of_winner'),
       'shooting_logs.percent_of_winner missing'
     )
     const systemIdCol = logCols.find((c) => c.name === 'system_id') as
-      | { name: string; notnull: number }
-      | undefined
+      { name: string; notnull: number } | undefined
     assert.ok(systemIdCol, 'shooting_logs.system_id missing')
     assert.equal(systemIdCol.notnull, 0, 'shooting_logs.system_id should be nullable')
     const barrelIdCol = logCols.find((c) => c.name === 'barrel_id') as
-      | { name: string; notnull: number }
-      | undefined
+      { name: string; notnull: number } | undefined
     assert.ok(barrelIdCol, 'shooting_logs.barrel_id missing')
     assert.equal(barrelIdCol.notnull, 0, 'shooting_logs.barrel_id should be nullable')
 
@@ -147,7 +156,10 @@ test('migrations run forward from empty encrypted DB', () => {
       systemCols.some((c) => c.name === 'laser_ir_id'),
       'systems.laser_ir_id column missing'
     )
-    assert.ok(systemCols.some((c) => c.name === 'light_id'), 'systems.light_id column missing')
+    assert.ok(
+      systemCols.some((c) => c.name === 'light_id'),
+      'systems.light_id column missing'
+    )
 
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
   } finally {
@@ -241,7 +253,9 @@ test('upgrade from v4 with referencing rows survives parts rebuild (005/006)', (
     assert.equal(migrate(db), MIGRATIONS[MIGRATIONS.length - 1].id)
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
 
-    const system = db.prepare(`SELECT action_id, barrel_id, platform FROM systems WHERE id = 'sys-1'`).get() as {
+    const system = db
+      .prepare(`SELECT action_id, barrel_id, platform FROM systems WHERE id = 'sys-1'`)
+      .get() as {
       action_id: string
       barrel_id: string
       platform: string
@@ -250,9 +264,10 @@ test('upgrade from v4 with referencing rows survives parts rebuild (005/006)', (
     assert.equal(system.barrel_id, 'bar-1')
     assert.equal(system.platform, 'bolt_action')
 
-    const partTypes = db
-      .prepare(`SELECT id, type FROM parts ORDER BY id`)
-      .all() as Array<{ id: string; type: string }>
+    const partTypes = db.prepare(`SELECT id, type FROM parts ORDER BY id`).all() as Array<{
+      id: string
+      type: string
+    }>
     assert.deepEqual(
       partTypes.map((p) => p.type),
       ['Action', 'Barrel', 'Chassis', 'Optic']
@@ -291,7 +306,9 @@ test('upgrade from v5 Frame→Pistol rebuild with pistol system refs', () => {
     assert.equal(migrate(db), MIGRATIONS[MIGRATIONS.length - 1].id)
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
 
-    const frame = db.prepare(`SELECT type FROM parts WHERE id = 'frame-1'`).get() as { type: string }
+    const frame = db.prepare(`SELECT type FROM parts WHERE id = 'frame-1'`).get() as {
+      type: string
+    }
     assert.equal(frame.type, 'Pistol')
 
     const system = db

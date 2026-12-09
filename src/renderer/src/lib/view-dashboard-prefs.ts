@@ -43,7 +43,10 @@ export function saveDashboardPanels(panels: DashboardPanelId[]): void {
   localStorage.setItem(KEY, JSON.stringify(normalizeDashboardPanels(panels)))
 }
 
-export function dashboardPanelsEqual(a: readonly DashboardPanelId[], b: readonly DashboardPanelId[]): boolean {
+export function dashboardPanelsEqual(
+  a: readonly DashboardPanelId[],
+  b: readonly DashboardPanelId[]
+): boolean {
   if (a.length !== b.length) return false
   return a.every((id, index) => id === b[index])
 }

@@ -8,22 +8,22 @@ Local-first Electron desktop **firearms tracker**: component inventory, complete
 
 ## Docs
 
-| For | Link |
-| --- | --- |
-| **User manual** | [docs/user-manual.md](./docs/user-manual.md) |
+| For                         | Link                                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User manual**             | [docs/user-manual.md](./docs/user-manual.md)                                                                                                    |
 | **Install / unsigned help** | [docs/install.md](./docs/install.md) · [macOS](./docs/install/mac.md) · [Windows](./docs/install/windows.md) · [Linux](./docs/install/linux.md) |
-| **Docs index** | [docs/README.md](./docs/README.md) |
+| **Docs index**              | [docs/README.md](./docs/README.md)                                                                                                              |
 
 ## Download
 
 Get the latest build from **[GitHub Releases](https://github.com/davidcantu/materiel/releases/latest)**.
 
-| OS | Download | Notes |
-| --- | --- | --- |
+| OS                                  | Download               | Notes                                                |
+| ----------------------------------- | ---------------------- | ---------------------------------------------------- |
 | **macOS Apple Silicon** (M1/M2/M3…) | `Materiel-*-arm64.dmg` | Prefer DMG; matching `-arm64-mac.zip` also published |
-| **macOS Intel** | `Materiel-*-x64.dmg` | Matching `-mac.zip` also published |
-| **Windows** (x64) | `Materiel-*-setup.exe` | NSIS installer |
-| **Linux** (x64) | `Materiel-*.AppImage` | Make executable, then run |
+| **macOS Intel**                     | `Materiel-*-x64.dmg`   | Matching `-mac.zip` also published                   |
+| **Windows** (x64)                   | `Materiel-*-setup.exe` | NSIS installer                                       |
+| **Linux** (x64)                     | `Materiel-*.AppImage`  | Make executable, then run                            |
 
 First launch: enter **email** (that is the username). Full walkthrough: [user manual](./docs/user-manual.md).
 

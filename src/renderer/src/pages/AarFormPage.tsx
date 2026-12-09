@@ -24,12 +24,7 @@ type AarFormPageProps = {
   onBack: () => void
 }
 
-type SectionId =
-  | 'match'
-  | 'ppews'
-  | 'narratives'
-  | 'cof'
-  | 'review'
+type SectionId = 'match' | 'ppews' | 'narratives' | 'cof' | 'review'
 
 const SECTIONS: Array<{ id: SectionId; label: string }> = [
   { id: 'match', label: 'Match info' },
@@ -66,9 +61,7 @@ export function AarFormPage({ aarId, onBack }: AarFormPageProps): React.JSX.Elem
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; load() owns the loading/error state
-    void load().catch((err) =>
-      setError(err instanceof Error ? err.message : 'Failed to load AAR')
-    )
+    void load().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load AAR'))
   }, [load])
 
   const ppewsByCat = useMemo(() => {
@@ -111,7 +104,13 @@ export function AarFormPage({ aarId, onBack }: AarFormPageProps): React.JSX.Elem
     const current = ppewsByCat.get(category)!
     const points = field === 'points' ? Number(value || 0) : Number(current.points || 0)
     const rating =
-      field === 'rating' ? (value.trim() ? Number(value) : null) : current.rating ? Number(current.rating) : null
+      field === 'rating'
+        ? value.trim()
+          ? Number(value)
+          : null
+        : current.rating
+          ? Number(current.rating)
+          : null
     const notes = field === 'notes' ? value : current.notes
     setBusy(true)
     try {
@@ -250,9 +249,12 @@ export function AarFormPage({ aarId, onBack }: AarFormPageProps): React.JSX.Elem
                 className="btn-ghost"
                 disabled={busy}
                 onClick={() =>
-                  void window.api.reopenAar(aarId).then(setAar).catch((err) =>
-                    toast.error(err instanceof Error ? err.message : 'Reopen failed')
-                  )
+                  void window.api
+                    .reopenAar(aarId)
+                    .then(setAar)
+                    .catch((err) =>
+                      toast.error(err instanceof Error ? err.message : 'Reopen failed')
+                    )
                 }
               >
                 Reopen draft
@@ -501,9 +503,7 @@ export function AarFormPage({ aarId, onBack }: AarFormPageProps): React.JSX.Elem
                   <button
                     type="button"
                     className="btn-ghost btn-sm"
-                    onClick={() =>
-                      void window.api.deleteAarAttachment(att.id).then(() => load())
-                    }
+                    onClick={() => void window.api.deleteAarAttachment(att.id).then(() => load())}
                   >
                     Remove
                   </button>

@@ -17,10 +17,7 @@ function bodySnippet(bodyText: string | undefined, knownKey?: string | null): st
 }
 
 /** User-facing error for a failed provider HTTP response (never includes raw keys). */
-export function mapProviderHttpError(
-  error: ProviderHttpError,
-  knownKey?: string | null
-): string {
+export function mapProviderHttpError(error: ProviderHttpError, knownKey?: string | null): string {
   const label = error.providerLabel ?? 'Provider'
   const snippet = bodySnippet(error.bodyText, knownKey)
 

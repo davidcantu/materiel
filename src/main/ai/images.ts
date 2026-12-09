@@ -47,9 +47,7 @@ export function prepareImageForVision(options: {
     throw new Error(AI_COACH_FEATURE_STATUS.pdfSoftFail)
   }
 
-  const input =
-    options.bytes ??
-    (options.absolutePath ? readFileSync(options.absolutePath) : null)
+  const input = options.bytes ?? (options.absolutePath ? readFileSync(options.absolutePath) : null)
   if (!input) {
     throw new Error('No image bytes to prepare.')
   }

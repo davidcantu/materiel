@@ -90,9 +90,7 @@ export function AarTrendsPanel({ onAnalyze }: AarTrendsPanelProps): React.JSX.El
           <button
             type="button"
             className="btn-primary"
-            onClick={() =>
-              onAnalyze({ matchLevel: matchLevel === 'all' ? null : matchLevel })
-            }
+            onClick={() => onAnalyze({ matchLevel: matchLevel === 'all' ? null : matchLevel })}
           >
             Analyze with AI Coach
           </button>
@@ -112,7 +110,11 @@ export function AarTrendsPanel({ onAnalyze }: AarTrendsPanelProps): React.JSX.El
 
           <section className="aar-trends-section">
             <h3>Points dropped by category</h3>
-            <div className="trend-chart aar-ppews-bars" role="img" aria-label="PPEWS category totals">
+            <div
+              className="trend-chart aar-ppews-bars"
+              role="img"
+              aria-label="PPEWS category totals"
+            >
               {summary.categories.map((cat) => (
                 <div key={cat.category} className="trend-bar-col">
                   <div

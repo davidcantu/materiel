@@ -142,9 +142,8 @@ export function resolveSystemWearPartIds(db: Database.Database, system: SystemRo
   if (system.suppressor_id) ids.add(system.suppressor_id)
 
   for (const miscId of getMiscPartIds(db, system.id)) {
-    const misc = db
-      .prepare(`SELECT id, type FROM parts WHERE id = ?`)
-      .get(miscId) as { id: string; type: string } | undefined
+    const misc = db.prepare(`SELECT id, type FROM parts WHERE id = ?`).get(miscId) as
+      { id: string; type: string } | undefined
     if (misc && (misc.type === 'Trigger' || misc.type === 'Suppressor' || misc.type === 'BCG')) {
       ids.add(misc.id)
     }
@@ -157,11 +156,7 @@ export function resolveSystemWearPartIds(db: Database.Database, system: SystemRo
  * Lifetime round totals are always recomputed from logs (SoT).
  * This delta only adjusts rounds-since-maintenance.
  */
-function applyMaintenanceRoundDelta(
-  db: Database.Database,
-  partIds: string[],
-  delta: number
-): void {
+function applyMaintenanceRoundDelta(db: Database.Database, partIds: string[], delta: number): void {
   if (delta === 0 || partIds.length === 0) return
 
   const select = db.prepare(
@@ -221,9 +216,10 @@ export function recomputePartRoundTotals(db: Database.Database): void {
     }
   }
 
-  const wearParts = db
-    .prepare(`SELECT id, type FROM parts`)
-    .all() as Array<{ id: string; type: string }>
+  const wearParts = db.prepare(`SELECT id, type FROM parts`).all() as Array<{
+    id: string
+    type: string
+  }>
   const update = db.prepare(
     `UPDATE parts SET total_round_count = @total, updated_at = @updatedAt WHERE id = @id`
   )
@@ -267,8 +263,7 @@ function applyAmmoDelta(
   if (!ammoId || ammoId === 'manual' || delta === 0) return
 
   const ammo = db.prepare(`SELECT id, quantity FROM ammo_inventory WHERE id = ?`).get(ammoId) as
-    | { id: string; quantity: number }
-    | undefined
+    { id: string; quantity: number } | undefined
 
   if (!ammo) {
     // On delete/update reverse: ammo may already be gone — ignore restore if missing.
