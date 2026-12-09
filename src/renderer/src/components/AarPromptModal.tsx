@@ -21,9 +21,7 @@ export function AarPromptModal({
 }: AarPromptModalProps): React.JSX.Element {
   return (
     <Modal title={AAR_PROMPT_TITLE} onClose={onLater} wide={false}>
-      <p>
-        {sessionType === 'Match' ? AAR_PROMPT_BODY_MATCH : AAR_PROMPT_BODY_PRACTICE}
-      </p>
+      <p>{sessionType === 'Match' ? AAR_PROMPT_BODY_MATCH : AAR_PROMPT_BODY_PRACTICE}</p>
       <div className="modal-actions">
         <button type="button" className="btn-ghost" onClick={onLater}>
           {AAR_PROMPT_LATER}

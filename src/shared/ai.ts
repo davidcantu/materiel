@@ -20,7 +20,8 @@ export const AI_PROVIDER_LABELS: Record<AiProviderId, string> = {
 
 /** Short hint shown under the API key field for the selected provider. */
 export const AI_PROVIDER_KEY_HINTS: Record<AiProviderId, string> = {
-  anthropic: 'Create a key at console.anthropic.com (sk-ant-…). Chat subscriptions are not API keys.',
+  anthropic:
+    'Create a key at console.anthropic.com (sk-ant-…). Chat subscriptions are not API keys.',
   openai: 'Create a key at platform.openai.com (sk-…). ChatGPT Plus is not an API key.',
   xai: 'Create a key at console.x.ai → API Keys. Grok chat on grok.com does not include API access. Do not pick Groq for Grok.',
   groq: 'Create a key at console.groq.com (gsk_…). Groq is not xAI/Grok.'
@@ -63,13 +64,10 @@ export type AiSaveKeyInput = {
   model?: string | null
 }
 
-export type AiListModelsResult =
-  | { ok: true; models: AiModelInfo[] }
-  | { ok: false; error: string }
+export type AiListModelsResult = { ok: true; models: AiModelInfo[] } | { ok: false; error: string }
 
 export type AiTestConnectionResult =
-  | { ok: true; status: AiStatusInfo }
-  | { ok: false; error: string; status: AiStatusInfo }
+  { ok: true; status: AiStatusInfo } | { ok: false; error: string; status: AiStatusInfo }
 
 export type AiSetModelInput = {
   provider: AiProviderId

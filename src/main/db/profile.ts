@@ -194,7 +194,9 @@ export function updateProfile(db: Database.Database, patch: ProfilePatch): Profi
   }
 
   const nextAppMode =
-    patch.appMode !== undefined ? normalizeAppMode(patch.appMode, existing.appMode) : existing.appMode
+    patch.appMode !== undefined
+      ? normalizeAppMode(patch.appMode, existing.appMode)
+      : existing.appMode
 
   db.prepare(
     `UPDATE profile SET

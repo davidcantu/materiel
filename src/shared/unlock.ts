@@ -13,9 +13,7 @@ export type UnlockAttemptInput = {
   passphrase: string
 }
 
-export type UnlockAttemptResult =
-  | { ok: true }
-  | { ok: false; error: string }
+export type UnlockAttemptResult = { ok: true } | { ok: false; error: string }
 
 export type UnlockEnableInput = {
   passphrase: string

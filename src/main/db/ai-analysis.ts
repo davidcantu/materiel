@@ -4,11 +4,7 @@
 
 import { randomUUID } from 'crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import type {
-  AiAnalysisListItem,
-  AiCoachAnalysisResult,
-  AiCoachScope
-} from '../../shared/ai-coach'
+import type { AiAnalysisListItem, AiCoachAnalysisResult, AiCoachScope } from '../../shared/ai-coach'
 
 type AnalysisRow = {
   id: string
@@ -81,7 +77,8 @@ export function saveAiAnalysis(
 }
 
 export function getAiAnalysis(db: Database.Database, id: string): AiAnalysisListItem | null {
-  const row = db.prepare(`SELECT * FROM ai_analysis WHERE id = ?`).get(id) as AnalysisRow | undefined
+  const row = db.prepare(`SELECT * FROM ai_analysis WHERE id = ?`).get(id) as
+    AnalysisRow | undefined
   return row ? mapRow(row) : null
 }
 

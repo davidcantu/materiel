@@ -178,10 +178,7 @@ export function createAnthropicProvider(options: ProviderFactoryOptions): LLMPro
   async function testConnection(model?: string | null): Promise<TestConnectionResult> {
     const { models } = await listModels()
     const chosen =
-      (model && models.some((m) => m.id === model) ? model : null) ??
-      models[0]?.id ??
-      model ??
-      null
+      (model && models.some((m) => m.id === model) ? model : null) ?? models[0]?.id ?? model ?? null
 
     if (!chosen) {
       throw new Error(redactSecrets(`${label} returned no models for this API key.`, apiKey))

@@ -34,14 +34,8 @@ test('mapProviderHttpError never echoes body secrets', () => {
 })
 
 test('mapProviderHttpError maps billing and rate-limit codes', () => {
-  assert.match(
-    mapProviderHttpError({ status: 402, providerLabel: 'OpenAI' }),
-    /billing/i
-  )
-  assert.match(
-    mapProviderHttpError({ status: 429, providerLabel: 'Groq' }),
-    /rate-limited/i
-  )
+  assert.match(mapProviderHttpError({ status: 402, providerLabel: 'OpenAI' }), /billing/i)
+  assert.match(mapProviderHttpError({ status: 429, providerLabel: 'Groq' }), /rate-limited/i)
 })
 
 test('mapUnknownError softens network failures and redacts keys', () => {

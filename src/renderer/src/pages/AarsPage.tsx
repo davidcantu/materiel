@@ -5,10 +5,7 @@ import {
   AAR_PAGE_TITLE,
   PPEWS_ATTRIBUTION
 } from '../../../shared/aar-template'
-import type {
-  AiCoachAnalyzeResult,
-  AiCoachPreviewPayload
-} from '../../../shared/ai-coach'
+import type { AiCoachAnalyzeResult, AiCoachPreviewPayload } from '../../../shared/ai-coach'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/icons/Icon'
 import { PageFeedback } from '../components/PageFeedback'
@@ -134,7 +131,11 @@ export function AarsPage({
         title={AAR_PAGE_TITLE}
         description={AAR_PAGE_DESCRIPTION}
         actions={
-          <button type="button" className="btn-primary btn-with-icon" onClick={() => void handleNew()}>
+          <button
+            type="button"
+            className="btn-primary btn-with-icon"
+            onClick={() => void handleNew()}
+          >
             <Icon name="add" size={16} />
             New AAR
           </button>

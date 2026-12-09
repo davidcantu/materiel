@@ -5,13 +5,7 @@
  * auto safeStorage key file is removed so cold start requires the passphrase.
  */
 
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual
-} from 'crypto'
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync, timingSafeEqual } from 'crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import { UNLOCK_MIN_LENGTH } from '../../shared/unlock'

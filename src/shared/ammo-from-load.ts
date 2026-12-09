@@ -21,7 +21,8 @@ export function ammoInputFromLoad(
 ): AmmoInput {
   const acquiredDate = options?.acquiredDate ?? todayIsoDate()
   return {
-    name: options?.name ?? defaultAmmoName({ caliber: load.caliber, type: 'Handload', acquiredDate }),
+    name:
+      options?.name ?? defaultAmmoName({ caliber: load.caliber, type: 'Handload', acquiredDate }),
     type: 'Handload',
     caliber: load.caliber,
     quantity,
@@ -36,6 +37,7 @@ export function ammoInputFromLoad(
     primer: load.primerModel || null,
     caseManufacturer: load.brassManufacturer || null,
     caseName: null,
-    seatingDepth: load.cbto != null ? String(load.cbto) : load.lands != null ? String(load.lands) : null
+    seatingDepth:
+      load.cbto != null ? String(load.cbto) : load.lands != null ? String(load.lands) : null
   }
 }

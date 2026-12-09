@@ -183,8 +183,7 @@ export function createAmmoInventory(db: Database.Database, input: NewAmmoInput):
 
   const manufacturer = type === 'Factory' ? nullIfEmpty(input.manufacturer) : null
   const name =
-    nullIfEmpty(input.name) ??
-    defaultAmmoName({ caliber, type, acquiredDate, manufacturer })
+    nullIfEmpty(input.name) ?? defaultAmmoName({ caliber, type, acquiredDate, manufacturer })
 
   const id = input.id ?? randomUUID()
   const createdAt = nowIso()
@@ -286,13 +285,13 @@ export function updateAmmoInventory(
   const manufacturer = next.type === 'Factory' ? nullIfEmpty(next.manufacturer) : null
   const name =
     patch.name !== undefined
-      ? nullIfEmpty(patch.name) ??
+      ? (nullIfEmpty(patch.name) ??
         defaultAmmoName({
           caliber: next.caliber,
           type: next.type,
           acquiredDate: next.acquiredDate,
           manufacturer
-        })
+        }))
       : existing.name === 'Practice Ammo'
         ? existing.name
         : next.name ||

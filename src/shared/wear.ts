@@ -36,11 +36,7 @@ export const WEAR_PART_TYPES: readonly PartType[] = [
 ] as const
 
 /** Types offered as Simple "firearm rows" (not spare barrels). */
-export const SIMPLE_FIREARM_PART_TYPES: readonly PartType[] = [
-  'Action',
-  'Lower',
-  'Pistol'
-] as const
+export const SIMPLE_FIREARM_PART_TYPES: readonly PartType[] = ['Action', 'Lower', 'Pistol'] as const
 
 /** Inventory categories visible in Simple mode. */
 export const SIMPLE_INVENTORY_PART_TYPES: readonly PartType[] = [
@@ -105,10 +101,7 @@ export function defaultWearTarget(type: PartType): WearTarget {
 /** Marker written into notes when promote synthesizes furniture stubs. */
 export const STUB_FURNITURE_NOTE = '<!--materiel:stub-furniture-->'
 
-export function isStubFurniturePart(part: {
-  type: PartType
-  notes?: string | null
-}): boolean {
+export function isStubFurniturePart(part: { type: PartType; notes?: string | null }): boolean {
   if (part.type !== 'Chassis' && part.type !== 'Upper' && part.type !== 'Handguard') {
     return false
   }

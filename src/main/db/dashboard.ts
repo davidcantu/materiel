@@ -211,14 +211,20 @@ function buildGaps(
     ) {
       missing.push('caliber')
     }
-    if (isMaintenanceTracked(part.type) && (!part.maintenanceInterval || part.maintenanceInterval <= 0)) {
+    if (
+      isMaintenanceTracked(part.type) &&
+      (!part.maintenanceInterval || part.maintenanceInterval <= 0)
+    ) {
       missing.push('maintenance interval')
     }
     if (part.type === 'Barrel' && (!part.barrelLife || part.barrelLife <= 0)) {
       missing.push('barrel life')
     }
     if (
-      (part.type === 'Action' || part.type === 'Barrel' || part.type === 'Pistol' || part.type === 'Frame') &&
+      (part.type === 'Action' ||
+        part.type === 'Barrel' ||
+        part.type === 'Pistol' ||
+        part.type === 'Frame') &&
       !part.serialNumber?.trim()
     ) {
       missing.push('serial')
@@ -287,9 +293,7 @@ function buildRecentActivity(
     })
   }
 
-  const recentParts = [...parts]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 20)
+  const recentParts = [...parts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20)
   for (const part of recentParts) {
     items.push({
       id: `part:${part.id}`,

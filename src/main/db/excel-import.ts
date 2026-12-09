@@ -31,9 +31,13 @@ function cellText(value: ExcelJS.CellValue): string {
   }
   if (typeof value === 'object') {
     if ('text' in value && typeof value.text === 'string') return value.text.trim()
-    if ('result' in value && value.result != null) return cellText(value.result as ExcelJS.CellValue)
+    if ('result' in value && value.result != null)
+      return cellText(value.result as ExcelJS.CellValue)
     if ('richText' in value && Array.isArray(value.richText)) {
-      return value.richText.map((t) => t.text).join('').trim()
+      return value.richText
+        .map((t) => t.text)
+        .join('')
+        .trim()
     }
   }
   return String(value).trim()
@@ -73,7 +77,10 @@ function getNumber(row: ExcelJS.Row, map: HeaderMap, header: string): number | n
 
 function parsePlatforms(raw: string): Platform[] | undefined {
   if (!raw.trim()) return undefined
-  const parts = raw.split(/[,;|]/).map((p) => p.trim()).filter(Boolean)
+  const parts = raw
+    .split(/[,;|]/)
+    .map((p) => p.trim())
+    .filter(Boolean)
   const platforms = parts.filter(
     (p): p is Platform => p === 'bolt_action' || p === 'ar_pattern' || p === 'pistol'
   )
@@ -101,8 +108,7 @@ function parseInventory(sheet: ExcelJS.Worksheet): MaterielImportPart[] {
       throw new Error(`Inventory row ${r}: ID, Type, and Manufacturer are required`)
     }
     const muzzleRaw = getText(row, map, 'Muzzle type')
-    const muzzleType =
-      muzzleRaw === 'Suppressor' || muzzleRaw === 'Brake' ? muzzleRaw : undefined
+    const muzzleType = muzzleRaw === 'Suppressor' || muzzleRaw === 'Brake' ? muzzleRaw : undefined
     parts.push({
       id,
       type: type as PartType,

@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AmmoInput, AmmoInventoryInfo } from '../../../shared/ammo'
 import type { LoadDevelopmentInfo, LoadInput } from '../../../shared/loads'
-import {
-  computeJump,
-  formatInches3,
-  formatJump,
-  isoDateFromTimestamp
-} from '../../../shared/loads'
+import { computeJump, formatInches3, formatJump, isoDateFromTimestamp } from '../../../shared/loads'
 import { AmmoFormModal } from '../components/AmmoFormModal'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/icons/Icon'
@@ -371,11 +366,7 @@ export function AmmoPage({
   }
 
   async function handleMoveToPractice(item: AmmoInventoryInfo): Promise<void> {
-    if (
-      !window.confirm(
-        `Move ${item.quantity} rounds of ${item.caliber} into Practice Ammo?`
-      )
-    ) {
+    if (!window.confirm(`Move ${item.quantity} rounds of ${item.caliber} into Practice Ammo?`)) {
       return
     }
     try {
@@ -546,7 +537,13 @@ export function AmmoPage({
                         <td>{isoDateFromTimestamp(item.updatedAt)}</td>
                         <td>{chargeLabel(item)}</td>
                         <td>{bulletLabel(item)}</td>
-                        <td title={jump == null ? undefined : `Lands ${formatInches3(item.lands)} − CBTO ${formatInches3(item.cbto)}`}>
+                        <td
+                          title={
+                            jump == null
+                              ? undefined
+                              : `Lands ${formatInches3(item.lands)} − CBTO ${formatInches3(item.cbto)}`
+                          }
+                        >
                           {formatJump(jump)}
                         </td>
                         <td>{telemetry(item.velocity)}</td>

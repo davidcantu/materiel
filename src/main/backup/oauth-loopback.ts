@@ -97,11 +97,7 @@ export async function authorizeWithLoopback(
         const error = url.searchParams.get('error')
         if (error) {
           const desc = url.searchParams.get('error_description') ?? error
-          sendHtml(
-            res,
-            400,
-            `<h1>Authorization failed</h1><p>${escapeHtml(desc)}</p>`
-          )
+          sendHtml(res, 400, `<h1>Authorization failed</h1><p>${escapeHtml(desc)}</p>`)
           finish(new Error(`OAuth error: ${desc}`))
           return
         }

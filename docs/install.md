@@ -8,12 +8,12 @@ Materiel is **free and unlimited**. Mac and Windows builds are **not** Developer
 
 Artifact names use the release version (example: `0.2.12`):
 
-| OS | File pattern | Notes |
-| --- | --- | --- |
+| OS                      | File pattern                   | Notes                                       |
+| ----------------------- | ------------------------------ | ------------------------------------------- |
 | **macOS Apple Silicon** | `Materiel-<version>-arm64.dmg` | Prefer DMG; `-arm64-mac.zip` also published |
-| **macOS Intel** | `Materiel-<version>-x64.dmg` | Matching `-mac.zip` also published |
-| **Windows** (x64) | `Materiel-<version>-setup.exe` | NSIS installer |
-| **Linux** (x64) | `Materiel-<version>.AppImage` | Make executable, then run |
+| **macOS Intel**         | `Materiel-<version>-x64.dmg`   | Matching `-mac.zip` also published          |
+| **Windows** (x64)       | `Materiel-<version>-setup.exe` | NSIS installer                              |
+| **Linux** (x64)         | `Materiel-<version>.AppImage`  | Make executable, then run                   |
 
 Direct link pattern:
 

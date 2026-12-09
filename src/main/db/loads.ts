@@ -143,8 +143,7 @@ export function listLoads(db: Database.Database): LoadDevelopment[] {
 
 export function getLoad(db: Database.Database, id: string): LoadDevelopment | null {
   const row = db.prepare(`SELECT * FROM load_developments WHERE id = ?`).get(id) as
-    | LoadRow
-    | undefined
+    LoadRow | undefined
   return row ? mapLoad(row) : null
 }
 
@@ -247,9 +246,7 @@ export function updateLoad(
       ? optionalNumber(patch.neckTension, 'Neck tension', { allowZero: true })
       : existing.neckTension
   const lands =
-    patch.lands !== undefined
-      ? optionalNumber(patch.lands, 'Lands', { min: 0 })
-      : existing.lands
+    patch.lands !== undefined ? optionalNumber(patch.lands, 'Lands', { min: 0 }) : existing.lands
   const cbto =
     patch.cbto !== undefined ? optionalNumber(patch.cbto, 'CBTO', { min: 0 }) : existing.cbto
   const velocity =
@@ -316,10 +313,7 @@ export function updateLoad(
     primerModel:
       patch.primerModel !== undefined ? emptyString(patch.primerModel) : existing.primerModel,
     powderCharge,
-    coal:
-      patch.coal !== undefined
-        ? optionalNumber(patch.coal, 'COAL', { min: 0 })
-        : existing.coal,
+    coal: patch.coal !== undefined ? optionalNumber(patch.coal, 'COAL', { min: 0 }) : existing.coal,
     shoulderBump,
     neckTension,
     lands,

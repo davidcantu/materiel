@@ -14,9 +14,7 @@ const ALLOWED_HTTPS_HOSTS = new Set([
   'login.microsoftonline.com'
 ])
 
-export type SafeOpenExternalResult =
-  | { ok: true }
-  | { ok: false; reason: 'invalid-url' | 'denied' }
+export type SafeOpenExternalResult = { ok: true } | { ok: false; reason: 'invalid-url' | 'denied' }
 
 /**
  * Whether Materiel may open this URL in the system handler.
@@ -57,7 +55,6 @@ export function evaluateExternalUrl(raw: string): SafeOpenExternalResult {
     return { ok: false, reason: 'invalid-url' }
   }
   try {
-    // eslint-disable-next-line no-new
     new URL(raw)
   } catch {
     return { ok: false, reason: 'invalid-url' }

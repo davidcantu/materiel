@@ -98,16 +98,12 @@ export function registerAarIpc(): void {
     listStagesForAar(requireDatabase().db, aarId)
   )
 
-  ipcMain.handle(
-    'aar:replaceStages',
-    (_event, aarId: string, stages: AarStageInput[]) =>
-      replaceStages(requireDatabase().db, aarId, stages ?? [])
+  ipcMain.handle('aar:replaceStages', (_event, aarId: string, stages: AarStageInput[]) =>
+    replaceStages(requireDatabase().db, aarId, stages ?? [])
   )
 
-  ipcMain.handle(
-    'aar:confirmStages',
-    (_event, aarId: string, stages: AarStageInput[]) =>
-      confirmStages(requireDatabase().db, aarId, stages ?? [])
+  ipcMain.handle('aar:confirmStages', (_event, aarId: string, stages: AarStageInput[]) =>
+    confirmStages(requireDatabase().db, aarId, stages ?? [])
   )
 
   ipcMain.handle('aar:pickAttachments', async (_event, aarId: string) => {

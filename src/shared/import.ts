@@ -118,5 +118,4 @@ export type MaterielImportSummary = {
 }
 
 export type MaterielImportResult =
-  | { ok: true; summary: MaterielImportSummary }
-  | { ok: false; error: string }
+  { ok: true; summary: MaterielImportSummary } | { ok: false; error: string }

@@ -112,22 +112,22 @@ function resolveAars(db: Database.Database, scope: AiCoachScope): AarRecord[] {
   const listed = listAars(db).filter((item) => {
     if (!scope.includeDrafts && item.status !== 'complete') return false
     if (scope.filters?.matchLevel && item.matchLevel !== scope.filters.matchLevel) return false
-    if (scope.filters?.fromDate && (item.matchDateStart ?? '') < scope.filters.fromDate) return false
+    if (scope.filters?.fromDate && (item.matchDateStart ?? '') < scope.filters.fromDate)
+      return false
     if (scope.filters?.toDate && (item.matchDateStart ?? '') > scope.filters.toDate) return false
     return true
   })
   for (const item of listed) ids.add(item.id)
 
-  return [...ids]
-    .map((id) => getAar(db, id))
-    .filter((a): a is AarRecord => Boolean(a))
+  return [...ids].map((id) => getAar(db, id)).filter((a): a is AarRecord => Boolean(a))
 }
 
-function buildUserPrompt(aars: AarRecord[], localStats: AiCoachPreviewPayload['localStats']): string {
+function buildUserPrompt(
+  aars: AarRecord[],
+  localStats: AiCoachPreviewPayload['localStats']
+): string {
   const excerpts = aars.slice(0, 25).map((aar) => {
-    const ppews = aar.ppews
-      .map((p) => `${p.category}:${p.pointsDropped}`)
-      .join(', ')
+    const ppews = aar.ppews.map((p) => `${p.category}:${p.pointsDropped}`).join(', ')
     const stages = aar.stages
       .filter((s) => s.confirmedAt)
       .map((s) => `Stage ${s.stageNumber ?? '?'}: ${s.stageName ?? s.description ?? ''}`.trim())

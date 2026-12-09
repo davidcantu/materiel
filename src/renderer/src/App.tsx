@@ -247,16 +247,10 @@ function AppShell(): React.JSX.Element {
           />
         ) : null}
         {view === 'aars' ? (
-          <AarsPage
-            initialAarId={openAarId}
-            onConsumedInitial={() => setOpenAarId(null)}
-          />
+          <AarsPage initialAarId={openAarId} onConsumedInitial={() => setOpenAarId(null)} />
         ) : null}
         {view === 'ammo' && showAmmoNav ? (
-          <AmmoPage
-            trackAmmo={trackAmmo}
-            trackLoads={appMode === 'advanced' && trackLoads}
-          />
+          <AmmoPage trackAmmo={trackAmmo} trackLoads={appMode === 'advanced' && trackLoads} />
         ) : null}
         {view === 'ai' && showAiNav ? (
           <AiPage onNavigateSettings={() => setActive('settings')} />

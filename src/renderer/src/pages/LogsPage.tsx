@@ -168,9 +168,7 @@ export function LogsPage({
       if (minDate && log.date.slice(0, 10) < minDate) return false
 
       if (!q) return true
-      const systemName = log.systemId
-        ? (systemsById.get(log.systemId)?.name ?? '')
-        : 'Former build'
+      const systemName = log.systemId ? (systemsById.get(log.systemId)?.name ?? '') : 'Former build'
       const cartridge = cartridgeLabel(log, ammoById)
       const hay = [systemName, log.location, cartridge, log.notes, log.sessionType]
         .filter(Boolean)

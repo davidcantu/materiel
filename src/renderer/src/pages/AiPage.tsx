@@ -132,10 +132,7 @@ export function AiPage({ onNavigateSettings }: AiPageProps): React.JSX.Element {
               role="listitem"
               disabled={busy}
               onClick={() =>
-                void runAsk(
-                  sample.prompt,
-                  sample.id === 'inventory-fill' ? 'inventory' : 'general'
-                )
+                void runAsk(sample.prompt, sample.id === 'inventory-fill' ? 'inventory' : 'general')
               }
             >
               <span className="ai-prompt-chip-title">{sample.title}</span>
@@ -161,7 +158,11 @@ export function AiPage({ onNavigateSettings }: AiPageProps): React.JSX.Element {
               disabled={busy}
             />
           </label>
-          <button type="submit" className="btn-primary btn-with-icon" disabled={busy || !prompt.trim()}>
+          <button
+            type="submit"
+            className="btn-primary btn-with-icon"
+            disabled={busy || !prompt.trim()}
+          >
             <Icon name="ai" size={16} />
             {busy ? 'Thinking…' : 'Ask AI'}
           </button>
@@ -198,9 +199,7 @@ export function AiPage({ onNavigateSettings }: AiPageProps): React.JSX.Element {
                             <strong>{suggestion.label}</strong>
                             <span className="muted"> · {suggestion.field}</span>
                             <p className="ai-suggestion-values">
-                              <span className="muted">
-                                {suggestion.currentValue ?? 'empty'} →{' '}
-                              </span>
+                              <span className="muted">{suggestion.currentValue ?? 'empty'} → </span>
                               {suggestion.suggestedValue}
                             </p>
                             {suggestion.reason ? (
@@ -232,7 +231,10 @@ export function AiPage({ onNavigateSettings }: AiPageProps): React.JSX.Element {
 }
 
 function renderAnswer(answer: string): React.JSX.Element {
-  const blocks = answer.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean)
+  const blocks = answer
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
   return (
     <>
       {blocks.map((block, index) => {

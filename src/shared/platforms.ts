@@ -164,7 +164,9 @@ export function parsePlatformsJson(raw: string | null | undefined): Platform[] {
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return ['bolt_action']
-    const platforms = parsed.filter((p): p is Platform => typeof p === 'string' && isValidPlatform(p))
+    const platforms = parsed.filter(
+      (p): p is Platform => typeof p === 'string' && isValidPlatform(p)
+    )
     return platforms.length > 0 ? [...new Set(platforms)] : ['bolt_action']
   } catch {
     return ['bolt_action']

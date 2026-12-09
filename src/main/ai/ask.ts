@@ -84,8 +84,7 @@ function parseSuggestions(raw: unknown): AiInventorySuggestion[] {
     const row = item as Record<string, unknown>
     const partId = typeof row.partId === 'string' ? row.partId.trim() : ''
     const field = typeof row.field === 'string' ? row.field.trim() : ''
-    const suggestedValue =
-      typeof row.suggestedValue === 'string' ? row.suggestedValue.trim() : ''
+    const suggestedValue = typeof row.suggestedValue === 'string' ? row.suggestedValue.trim() : ''
     if (!partId || !ALLOWED_FIELDS.has(field) || !suggestedValue) continue
     out.push({
       partId,
@@ -150,8 +149,7 @@ function buildLocalContext(db: Database.Database, privacy: AiPrivacyPrefs): stri
   })
 
   const aarLines = aars.map((a) => {
-    const venue =
-      privacy.includeLocations && a.venue ? `venue=${a.venue}` : null
+    const venue = privacy.includeLocations && a.venue ? `venue=${a.venue}` : null
     return [
       `- ${a.matchName ?? a.id}`,
       a.matchDateStart ?? 'no-date',

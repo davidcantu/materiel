@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  DEFAULT_AI_PRIVACY_PREFS,
-  normalizeAiPrivacyPrefs
-} from '../ai-privacy'
+import { DEFAULT_AI_PRIVACY_PREFS, normalizeAiPrivacyPrefs } from '../ai-privacy'
 import { AI_PROVIDER_KEY_HINTS, AI_PROVIDER_LABELS } from '../ai'
 
 test('AI privacy defaults favor minimization', () => {

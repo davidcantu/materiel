@@ -50,24 +50,21 @@ export function registerUnlockIpc(bootstrap: UnlockBootstrap): void {
     return getUnlockStatusInfo(bootstrap.isBooted())
   })
 
-  ipcMain.handle(
-    'unlock:attempt',
-    (_event, input: UnlockAttemptInput): UnlockAttemptResult => {
-      try {
-        if (bootstrap.isBooted() && getDatabase()?.ready) {
-          return { ok: true }
-        }
-        const key = unlockWithPassphrase(input?.passphrase ?? '', deps())
-        bootstrap.onUnlockedWithKey(key)
+  ipcMain.handle('unlock:attempt', (_event, input: UnlockAttemptInput): UnlockAttemptResult => {
+    try {
+      if (bootstrap.isBooted() && getDatabase()?.ready) {
         return { ok: true }
-      } catch (error) {
-        return {
-          ok: false,
-          error: error instanceof Error ? error.message : 'Unlock failed.'
-        }
+      }
+      const key = unlockWithPassphrase(input?.passphrase ?? '', deps())
+      bootstrap.onUnlockedWithKey(key)
+      return { ok: true }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unlock failed.'
       }
     }
-  )
+  })
 
   ipcMain.handle('unlock:enable', (_event, input: UnlockEnableInput) => {
     const handle = requireDatabase()
@@ -77,12 +74,7 @@ export function registerUnlockIpc(bootstrap: UnlockBootstrap): void {
   })
 
   ipcMain.handle('unlock:change', (_event, input: UnlockChangeInput) => {
-    changeUnlockPassphrase(
-      input.currentPassphrase,
-      input.nextPassphrase,
-      input.confirm,
-      deps()
-    )
+    changeUnlockPassphrase(input.currentPassphrase, input.nextPassphrase, input.confirm, deps())
     return getUnlockStatusInfo(true)
   })
 

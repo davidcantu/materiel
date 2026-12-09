@@ -10,12 +10,7 @@ import {
   productsForPrimerManufacturer
 } from '../../../shared/catalogs'
 import type { LoadDevelopmentInfo, LoadInput } from '../../../shared/loads'
-import {
-  computeJump,
-  formatJump,
-  isoDateFromTimestamp,
-  todayIsoDate
-} from '../../../shared/loads'
+import { computeJump, formatJump, isoDateFromTimestamp, todayIsoDate } from '../../../shared/loads'
 import { Modal } from './Modal'
 
 type LoadFormModalProps = {

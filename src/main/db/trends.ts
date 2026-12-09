@@ -3,10 +3,7 @@
  */
 
 import type Database from 'better-sqlite3-multiple-ciphers'
-import {
-  AAR_TRENDS_CALLOUT_PREFIX,
-  PPEWS_CATEGORY_LABELS
-} from '../../shared/aar-template'
+import { AAR_TRENDS_CALLOUT_PREFIX, PPEWS_CATEGORY_LABELS } from '../../shared/aar-template'
 import {
   PPEWS_CATEGORIES,
   type PpewsCategory,
@@ -66,9 +63,7 @@ export function getPpewsTrends(db: Database.Database, filters: TrendsFilters = {
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
 
   const aarCount = (
-    db
-      .prepare(`SELECT COUNT(*) AS c FROM aar a ${whereSql}`)
-      .get(params) as { c: number }
+    db.prepare(`SELECT COUNT(*) AS c FROM aar a ${whereSql}`).get(params) as { c: number }
   ).c
 
   const aggRows = db

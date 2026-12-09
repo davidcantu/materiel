@@ -138,10 +138,7 @@ function BarrelHealthList({
             ) : null}
           </div>
           <div className="dash-health-meter" aria-hidden="true">
-            <div
-              className={`progress-track tone-${item.tone}`}
-              title={`${item.percent}%`}
-            >
+            <div className={`progress-track tone-${item.tone}`} title={`${item.percent}%`}>
               <div
                 className="progress-fill"
                 style={{ width: `${Math.min(Math.max(item.percent, 0), 100)}%` }}
@@ -416,8 +413,7 @@ export function DashboardPage({
             <article className="kpi-card">
               <div className="kpi-label">Ammo Inventory</div>
               <div className="kpi-value">
-                {summary.ammoRoundsTotal.toLocaleString()}{' '}
-                <span className="kpi-unit">Rounds</span>
+                {summary.ammoRoundsTotal.toLocaleString()} <span className="kpi-unit">Rounds</span>
               </div>
             </article>
           ) : null}
@@ -789,7 +785,9 @@ export function DashboardPage({
               <header className="dash-panel-header dash-panel-header-stack">
                 <div>
                   <h2>Placement Trend</h2>
-                  <p className="dash-panel-sub">Match Place Over Last N Matches (Lower Is Better)</p>
+                  <p className="dash-panel-sub">
+                    Match Place Over Last N Matches (Lower Is Better)
+                  </p>
                 </div>
                 <div className="chip-row" role="group" aria-label="Placement Window">
                   {TREND_WINDOWS.map((opt) => (

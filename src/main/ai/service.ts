@@ -22,12 +22,7 @@ import {
   saveApiKey,
   type KeyStoreDeps
 } from './key-store'
-import {
-  emptyCapabilities,
-  loadAiPrefs,
-  updateAiPrefs,
-  type PrefsDeps
-} from './prefs'
+import { emptyCapabilities, loadAiPrefs, updateAiPrefs, type PrefsDeps } from './prefs'
 import { createLLMProvider, type FetchImpl } from './providers'
 
 export type AiServiceDeps = PrefsDeps &
@@ -125,8 +120,7 @@ export function removeAiKey(provider?: AiProviderId, deps?: AiServiceDeps): AiSt
   updateAiPrefs(
     {
       provider: resolved,
-      capabilityCache:
-        prefs.capabilityCache?.provider === resolved ? null : prefs.capabilityCache
+      capabilityCache: prefs.capabilityCache?.provider === resolved ? null : prefs.capabilityCache
     },
     deps
   )
@@ -182,10 +176,7 @@ function buildOkCapabilities(message: string | null = null): AiCapabilities {
   }
 }
 
-function buildFailCapabilities(
-  stage: 'apiKey' | 'billing',
-  message: string
-): AiCapabilities {
+function buildFailCapabilities(stage: 'apiKey' | 'billing', message: string): AiCapabilities {
   const checkedAt = new Date().toISOString()
   if (stage === 'apiKey') {
     return {

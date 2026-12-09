@@ -68,7 +68,10 @@ function normalizePart(raw: MaterielImportPart, warnings: string[]): MaterielImp
   const manufacturer = requireString(raw.manufacturer, `parts[${id}].manufacturer`)
 
   let serialNumber = optionalString(raw.serialNumber)
-  if ((type === 'Action' || type === 'Lower' || type === 'Pistol' || type === 'Frame') && !serialNumber) {
+  if (
+    (type === 'Action' || type === 'Lower' || type === 'Pistol' || type === 'Frame') &&
+    !serialNumber
+  ) {
     serialNumber = `IMPORT-${id}`
     warnings.push(`Synthesized serial ${serialNumber} for ${type} ${id}`)
   }
@@ -119,10 +122,7 @@ function resolveBuildKey(actionId: string, barrelId: string): string {
   return `${actionId}::${barrelId}`
 }
 
-export function importMaterielDocument(
-  db: Database.Database,
-  raw: unknown
-): MaterielImportResult {
+export function importMaterielDocument(db: Database.Database, raw: unknown): MaterielImportResult {
   try {
     const doc = parseDocument(raw)
     const warnings: string[] = []

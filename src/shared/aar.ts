@@ -4,13 +4,7 @@ export type AarStatus = 'draft' | 'complete'
 
 export type AarMatchLevel = 'club' | 'regional' | 'national' | 'practice' | 'other'
 
-export type PpewsCategory =
-  | 'preparation'
-  | 'process'
-  | 'elevation'
-  | 'wind'
-  | 'stability'
-  | 'other'
+export type PpewsCategory = 'preparation' | 'process' | 'elevation' | 'wind' | 'stability' | 'other'
 
 export const PPEWS_CATEGORIES: readonly PpewsCategory[] = [
   'preparation',

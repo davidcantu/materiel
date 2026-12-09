@@ -104,7 +104,10 @@ test('OpenAI-compatible complete reads text-part content arrays', async () => {
             choices: [
               {
                 message: {
-                  content: [{ type: 'text', text: 'hello' }, { type: 'text', text: 'world' }]
+                  content: [
+                    { type: 'text', text: 'hello' },
+                    { type: 'text', text: 'world' }
+                  ]
                 }
               }
             ]

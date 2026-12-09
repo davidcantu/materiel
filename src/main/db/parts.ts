@@ -4,11 +4,7 @@
 
 import { randomUUID } from 'crypto'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import {
-  parsePlatformsJson,
-  serializePlatforms,
-  type Platform
-} from '../../shared/platforms'
+import { parsePlatformsJson, serializePlatforms, type Platform } from '../../shared/platforms'
 import { normalizePartPlatforms } from '../../shared/platforms'
 import { isWearStatusTracked, requiresSerialNumber } from '../../shared/parts'
 import { defaultWearTarget, isWearPartType, normalizeWearTarget } from '../../shared/wear'
@@ -330,12 +326,7 @@ export function updatePart(db: Database.Database, id: string, patch: UpdatePartI
         : existing.name
       : null
 
-  const wear = resolveWearFields(
-    existing.type,
-    patch.wearTarget,
-    patch.linkedBarrelId,
-    existing
-  )
+  const wear = resolveWearFields(existing.type, patch.wearTarget, patch.linkedBarrelId, existing)
 
   // Round counters are log-driven. Only maintenance reset may clear roundsAfterCleaning.
   // Import paths may still pass totalRoundCount / roundsAfterCleaning explicitly.

@@ -45,8 +45,7 @@ export function normalizeAiPrivacyPrefs(raw: unknown): AiPrivacyPrefs {
 }
 
 export const AI_PRIVACY_COPY = {
-  lead:
-    'AI calls leave this computer and go to your chosen provider (Anthropic, OpenAI, xAI, or Groq). Materiel never hosts your armory data. Defaults strip locations and notes; serial numbers are never sent.',
+  lead: 'AI calls leave this computer and go to your chosen provider (Anthropic, OpenAI, xAI, or Groq). Materiel never hosts your armory data. Defaults strip locations and notes; serial numbers are never sent.',
   confirmTitle: 'Send data to your AI provider?',
   confirmBody:
     'Your question plus a minimized snapshot of local inventory/builds/logs will be sent to the provider API using your key. Serial numbers are never included.'

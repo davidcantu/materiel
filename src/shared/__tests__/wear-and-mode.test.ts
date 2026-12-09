@@ -37,9 +37,6 @@ test('wear taxonomy matches product matrix', () => {
   assert.equal(simpleFirearmLabel('Action'), 'Rifle')
   assert.equal(simpleFirearmLabel('Lower'), 'AR')
   assert.equal(defaultWearTarget('Barrel'), 'self')
-  assert.equal(
-    isStubFurniturePart({ type: 'Chassis', notes: STUB_FURNITURE_NOTE }),
-    true
-  )
+  assert.equal(isStubFurniturePart({ type: 'Chassis', notes: STUB_FURNITURE_NOTE }), true)
   assert.equal(isStubFurniturePart({ type: 'Barrel', notes: STUB_FURNITURE_NOTE }), false)
 })

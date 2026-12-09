@@ -2,15 +2,15 @@
 
 Results from a Linux CI-style packaging smoke on `main` (unsigned; `--publish never`).
 
-| Field | Value |
-| --- | --- |
-| Date (UTC) | 2026-11-15 |
-| Commit | `1e7075b078561bf8d5c843df3b4dce856ae290e3` |
-| OS | Linux 6.12.113+ x86_64 |
-| Node / npm | v22.23.4 / 10.9.9 |
-| Electron | v44.11.3 |
-| electron-builder | 26.18.0 |
-| Overall | **PASS** (Linux AppImage + unpacked dir; headless launch with `MATERIEL_DB_KEY`) |
+| Field            | Value                                                                            |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Date (UTC)       | 2026-11-15                                                                       |
+| Commit           | `1e7075b078561bf8d5c843df3b4dce856ae290e3`                                       |
+| OS               | Linux 6.12.113+ x86_64                                                           |
+| Node / npm       | v22.23.4 / 10.9.9                                                                |
+| Electron         | v44.11.3                                                                         |
+| electron-builder | 26.18.0                                                                          |
+| Overall          | **PASS** (Linux AppImage + unpacked dir; headless launch with `MATERIEL_DB_KEY`) |
 
 ## Commands
 
@@ -27,22 +27,22 @@ npm run smoke:linux
 
 ## Results
 
-| Step | Result | Notes |
-| --- | --- | --- |
-| `npm ci` | PASS | Native module rebuilt for Electron |
-| `npm run typecheck` | PASS | |
-| `npm test` | 39 pass / 1 fail | `insertBackupLog + listRecentBackupLogs` status assertion; unrelated to packaging |
-| `build:test` (Linux AppImage + `--dir`) | PASS | Artifacts under `dist/` |
-| Unpacked binary launch | PASS | Exit 124 from `timeout` = process stayed alive; `[db] ready … keySource=env` |
-| AppImage | PASS | Runnable with `--appimage-extract-and-run` when FUSE/extract path is available |
-| macOS `.dmg` / Windows NSIS | BLOCKED on Linux | Expected — build those on matching OS runners |
+| Step                                    | Result           | Notes                                                                             |
+| --------------------------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `npm ci`                                | PASS             | Native module rebuilt for Electron                                                |
+| `npm run typecheck`                     | PASS             |                                                                                   |
+| `npm test`                              | 39 pass / 1 fail | `insertBackupLog + listRecentBackupLogs` status assertion; unrelated to packaging |
+| `build:test` (Linux AppImage + `--dir`) | PASS             | Artifacts under `dist/`                                                           |
+| Unpacked binary launch                  | PASS             | Exit 124 from `timeout` = process stayed alive; `[db] ready … keySource=env`      |
+| AppImage                                | PASS             | Runnable with `--appimage-extract-and-run` when FUSE/extract path is available    |
+| macOS `.dmg` / Windows NSIS             | BLOCKED on Linux | Expected — build those on matching OS runners                                     |
 
 ## Artifacts (this smoke)
 
-| Artifact | Path | Approx. size |
-| --- | --- | --- |
-| Unpacked Linux app | `dist/linux-unpacked/materiel` | ~219 MB |
-| AppImage | `dist/Materiel-0.1.0.AppImage` | ~134 MB |
+| Artifact           | Path                           | Approx. size |
+| ------------------ | ------------------------------ | ------------ |
+| Unpacked Linux app | `dist/linux-unpacked/materiel` | ~219 MB      |
+| AppImage           | `dist/Materiel-0.1.0.AppImage` | ~134 MB      |
 
 ## Headless / CI notes
 
@@ -53,9 +53,9 @@ npm run smoke:linux
 
 ## Platform matrix
 
-| Target | Configured in `electron-builder.yml` | Produced on Linux smoke |
-| --- | --- | --- |
-| Linux AppImage | Yes | Yes |
-| Linux unpacked (`--dir`) | Via CLI | Yes |
-| macOS DMG/ZIP (per-arch, ad-hoc signed) | Yes | No |
-| Windows NSIS | Yes | No |
+| Target                                  | Configured in `electron-builder.yml` | Produced on Linux smoke |
+| --------------------------------------- | ------------------------------------ | ----------------------- |
+| Linux AppImage                          | Yes                                  | Yes                     |
+| Linux unpacked (`--dir`)                | Via CLI                              | Yes                     |
+| macOS DMG/ZIP (per-arch, ad-hoc signed) | Yes                                  | No                      |
+| Windows NSIS                            | Yes                                  | No                      |
