@@ -38,6 +38,20 @@ There is no separate Loads or Maintenance page — loads live under Ammo; mainte
 
 ---
 
+## Customizing the dashboard
+
+Select **Customize** at the top right of the Dashboard to choose what it shows and in what order.
+
+- **Show or hide** a section with its checkbox. Every section can be hidden, including **Getting started** and **Key metrics**.
+- **Reorder** by dragging a row by its grip, or with the up and down arrows (these also work from the keyboard).
+- Changes apply as you make them. **Reset to default** restores the original order with every section shown.
+- **Getting started** only appears while setup is unfinished, even when it's turned on.
+- The layout is saved on this computer. It isn't part of backups, so a restore on another computer starts with the default layout.
+
+If you hid sections with the old **Panels** menu, those choices carry over.
+
+---
+
 ## Inventory & platforms
 
 **Inventory** tracks components. Part types depend on platform:

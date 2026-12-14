@@ -414,10 +414,10 @@ export function AmmoPage({
         }
         description={
           showInventory && !showLoads
-            ? 'Track Ammunition Lots On Hand.'
+            ? 'Track ammunition lots on hand.'
             : !showInventory && showLoads
               ? 'Reloading Load Development Recipes.'
-              : 'Track Ammunition Lots And Reloading Load Development.'
+              : 'Track ammunition lots and reloading load development.'
         }
         actions={
           <>
@@ -494,7 +494,7 @@ export function AmmoPage({
             <EmptyState
               icon="loads"
               title="No load data yet"
-              description="Create A Reloading Recipe. Only Cartridge, Load Name, And Date Updated Are Required."
+              description="Create a reloading recipe. Only cartridge, load name and date updated are required."
               actionLabel="Create first load"
               onAction={openCreateLoad}
             />

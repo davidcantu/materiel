@@ -326,7 +326,8 @@ export function getDashboardSummary(db: Database.Database): DashboardSummary {
     ? listAmmoInventory(db).reduce((sum, item) => sum + item.quantity, 0)
     : null
 
-  const firstName = profile.firstName.trim() || profile.email?.trim() || profile.username.trim()
+  // Greet by first name only. Username mirrors email, so it is not a fallback.
+  const firstName = profile.firstName.trim()
 
   return {
     firstName,

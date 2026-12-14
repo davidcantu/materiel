@@ -827,7 +827,7 @@ export function SettingsPage({
 
   return (
     <div className="page">
-      <PageHeader title="Settings" description="Profile, Features, And Preferences." />
+      <PageHeader title="Settings" description="Profile, features and preferences." />
 
       <div className="settings-bento">
         <section className="settings-panel settings-bento-about">

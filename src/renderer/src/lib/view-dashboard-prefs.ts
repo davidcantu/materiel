@@ -1,14 +1,16 @@
 /**
- * Persist which dashboard panels are visible (localStorage).
+ * Persist the dashboard layout (section order and visibility) in localStorage.
+ * v1 stored only a list of visible panels; it is migrated on first load.
  */
 
 import {
-  DASHBOARD_PANEL_IDS,
-  DEFAULT_DASHBOARD_PANELS,
-  type DashboardPanelId
-} from '../../../shared/dashboard'
+  layoutFromVisiblePanels,
+  normalizeDashboardLayout,
+  type DashboardLayout
+} from '../../../shared/dashboard-layout'
 
-const KEY = 'materiel.dashboardPanels.v1'
+const KEY = 'materiel.dashboardLayout.v2'
+const LEGACY_PANELS_KEY = 'materiel.dashboardPanels.v1'
 
 function readJson(key: string): unknown {
   try {
@@ -20,33 +22,12 @@ function readJson(key: string): unknown {
   }
 }
 
-export function normalizeDashboardPanels(raw: unknown): DashboardPanelId[] {
-  if (!Array.isArray(raw)) return [...DEFAULT_DASHBOARD_PANELS]
-  const allowed = new Set<string>(DASHBOARD_PANEL_IDS)
-  const seen = new Set<string>()
-  const picked: DashboardPanelId[] = []
-  for (const value of raw) {
-    if (typeof value !== 'string' || !allowed.has(value) || seen.has(value)) continue
-    seen.add(value)
-    picked.push(value as DashboardPanelId)
-  }
-  // Keep canonical order for display.
-  const ordered = DASHBOARD_PANEL_IDS.filter((id) => picked.includes(id))
-  return ordered.length > 0 ? [...ordered] : [...DEFAULT_DASHBOARD_PANELS]
+export function loadDashboardLayout(): DashboardLayout {
+  const stored = readJson(KEY)
+  if (stored) return normalizeDashboardLayout(stored)
+  return layoutFromVisiblePanels(readJson(LEGACY_PANELS_KEY))
 }
 
-export function loadDashboardPanels(): DashboardPanelId[] {
-  return normalizeDashboardPanels(readJson(KEY))
-}
-
-export function saveDashboardPanels(panels: DashboardPanelId[]): void {
-  localStorage.setItem(KEY, JSON.stringify(normalizeDashboardPanels(panels)))
-}
-
-export function dashboardPanelsEqual(
-  a: readonly DashboardPanelId[],
-  b: readonly DashboardPanelId[]
-): boolean {
-  if (a.length !== b.length) return false
-  return a.every((id, index) => id === b[index])
+export function saveDashboardLayout(layout: DashboardLayout): void {
+  localStorage.setItem(KEY, JSON.stringify(normalizeDashboardLayout(layout)))
 }

@@ -387,7 +387,7 @@ export function LoadFormModal({ initial, onClose, onSave }: LoadFormModalProps):
                 value={form.cbto}
                 onChange={(e) => setField('cbto', e.target.value)}
               />
-              <span className="muted field-hint">Loaded Cartridge Base To Ogive</span>
+              <span className="muted field-hint">Loaded cartridge base to ogive</span>
             </label>
             <div className="field">
               <span className="field-label">Jump (in)</span>

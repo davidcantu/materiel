@@ -288,7 +288,7 @@ export function LogsPage({
     <div className="page">
       <PageHeader
         title="Shooting Logs"
-        description="Record Practice And Match Sessions; Rounds Update Builds And Ammo."
+        description="Record practice and match sessions. Rounds update builds and ammo."
         actions={
           <button type="button" className="btn-primary btn-with-icon" onClick={openCreate}>
             <Icon name="add" size={16} />

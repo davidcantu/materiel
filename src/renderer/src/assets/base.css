@@ -44,8 +44,11 @@
   --success: var(--brand-od-muted);
 
   --sidebar-width: 288px;
-  --radius: 16px;
-  --radius-sm: 12px;
+  /* Stamped-steel geometry: tight corners, one cut corner on key cards */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-xs: 2px;
+  --cut: 14px;
   --space-1: 0.35rem;
   --space-2: 0.65rem;
   --space-3: 1rem;
@@ -57,7 +60,9 @@
   --font-ui:
     'Source Sans 3', system-ui, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
   --font-display: 'Black Ops One', 'Arial Black', Impact, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
+  accent-color: var(--brand-od);
   color-scheme: light;
 }
 
@@ -140,6 +145,26 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   user-select: none;
+}
+
+/*
+  Topographic map of Mount Rainier and surroundings under the whole app; line color
+  follows the theme. Contours every 100 m, index lines every 500 m, traced from
+  USGS 3DEP elevation (public domain) via AWS Terrain Tiles, zoom 11.
+*/
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--brand-od) 10%, transparent);
+  -webkit-mask: url('./topo.svg') center / cover no-repeat;
+  mask: url('./topo.svg') center / cover no-repeat;
+}
+
+html[data-theme='dark'] body::before {
+  background-color: color-mix(in srgb, var(--brand-sand) 9%, transparent);
 }
 
 button,
