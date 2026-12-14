@@ -48,8 +48,8 @@ export function WelcomePage({ onComplete }: WelcomePageProps): React.JSX.Element
         </div>
 
         <p className="welcome-pitch">
-          Inventory Every Part, Lock In Complete Builds, Log Range Days, Track Ammo And Maintenance
-          — All Encrypted On Your Machine. Free And Unlimited. No Cloud Lock-In.
+          Inventory every part, lock in complete builds, log range days, and track ammo and
+          maintenance — all encrypted on your machine. Free and unlimited. No cloud lock-in.
         </p>
 
         <form className="welcome-form" onSubmit={(e) => void handleContinue(e)}>

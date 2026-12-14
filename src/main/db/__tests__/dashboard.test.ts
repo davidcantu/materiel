@@ -157,3 +157,17 @@ test('getDashboardSummary: KPIs, alerts, hides value when trackValue false', () 
   assert.equal(hidden.trackAmmo, false)
   assert.equal(hidden.ammoRoundsTotal, null)
 })
+
+test('getDashboardSummary: greeting never falls back to the email address', () => {
+  const db = setup()
+  ensureLocalProfile(db)
+  updateProfile(db, {
+    firstName: '',
+    email: 'shooter@example.com',
+    username: 'shooter@example.com'
+  })
+  assert.equal(getDashboardSummary(db).firstName, '')
+
+  updateProfile(db, { firstName: '  Sam  ' })
+  assert.equal(getDashboardSummary(db).firstName, 'Sam')
+})

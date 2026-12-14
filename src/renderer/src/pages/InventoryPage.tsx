@@ -387,7 +387,7 @@ export function InventoryPage({
         description={
           simpleMode
             ? 'Barrels, rifles, pistols, and ARs. Log rounds and mark maintenance from any row — Builds stay hidden until Advanced.'
-            : 'Track Components By Platform And Category. Wear Status Applies To Barrels And Triggers.'
+            : 'Track components by platform and category. Wear status applies to barrels and triggers.'
         }
         actions={
           <button type="button" className="btn-primary btn-with-icon" onClick={openCreate}>
@@ -400,7 +400,7 @@ export function InventoryPage({
       <div className="toolbar">
         <input
           className="search-input"
-          placeholder="Search Parts By Manufacturer, Model, Or Cartridge…"
+          placeholder="Search parts by manufacturer, model or cartridge…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search Parts"
@@ -474,7 +474,7 @@ export function InventoryPage({
               type="button"
               className={`chip${statuses.includes(status) ? ' active' : ''}`}
               onClick={() => toggleStatus(status)}
-              title="Filters Barrels And Triggers; Sold Also Hides Sold Items Of Any Type"
+              title="Filters barrels and triggers. Sold also hides sold items of any type."
             >
               {status}
             </button>

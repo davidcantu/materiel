@@ -360,8 +360,8 @@ export function PartFormModal({
           </div>
           <p className="muted field-hint">
             {editing
-              ? 'Toggle Platforms For Multi-Platform Parts.'
-              : 'Pick One Platform. Use Frame For A Serialized Pistol.'}
+              ? 'Toggle platforms for multi-platform parts.'
+              : 'Pick one platform. Use Frame for a serialized pistol.'}
           </p>
         </fieldset>
 

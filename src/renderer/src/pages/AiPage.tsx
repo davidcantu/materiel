@@ -117,7 +117,7 @@ export function AiPage({ onNavigateSettings }: AiPageProps): React.JSX.Element {
     <div className="page">
       <PageHeader
         title="AI View"
-        description="Ask About Your Armory, Training Plan, And Match Gaps — Powered By Your Own API Key."
+        description="Ask about your armory, training plan and match gaps, using your own API key."
       />
 
       <section className="ai-prompt-panel">
